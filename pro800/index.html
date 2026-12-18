@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1b1a19">
+<title>PRO-800 · Panel Editor</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#f1ede4;--dim:#a8a399;--amber:#ffad66;--ref:#6fe3d6;--print:#ebe8e1;--mono:Consolas,"SFMono-Regular",Menlo,monospace}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.5 "Segoe UI","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;background:radial-gradient(120% 70% at 50% 0,#3b3834,#1c1b1a 58%,#0d0d0d) fixed #121212}
+main{max-width:1640px;margin:auto;padding:14px clamp(8px,2vw,32px) 0}
+button,select,input{font:inherit;color:inherit}
+button,select{border:1px solid #ffffff2b;background:linear-gradient(#3b3a39,#2a2928);border-radius:7px;padding:7px 12px;cursor:pointer;box-shadow:0 1px 2px #0006;touch-action:manipulation}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:#d8d0c2}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--ref);outline-offset:2px}
+option{background:#232323}
+[hidden]{display:none!important}
+.amber{color:var(--amber)}.aqua{color:var(--ref)}
+
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin-bottom:10px}
+.brand{display:flex;align-items:baseline;gap:9px;margin-right:auto}
+.brand b{font:italic 900 22px/1 Arial,sans-serif;letter-spacing:-.4px}
+.brand small{font:600 10px/1 var(--mono);letter-spacing:2px;color:var(--dim)}
+.preset{display:flex;align-items:center;gap:6px;flex:1 1 360px;max-width:560px}
+.preset select{flex:1;min-width:0;padding:8px 10px;font-weight:600}
+.preset button{padding:6px 13px;font-size:18px;line-height:1}
+.chip{font:700 10px/1 var(--mono);letter-spacing:1.4px;color:var(--amber);border:1px solid #ffad6655;border-radius:99px;padding:5px 8px;white-space:nowrap}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.primary{background:linear-gradient(#f4eadb,#dcd0bd);color:#1d1b18;font-weight:700;border-color:#fff3e0}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:#77736c;margin-right:7px;vertical-align:1px;box-shadow:inset 0 1px 1px #0007}
+.online .led{background:#21b979;box-shadow:0 0 6px #2fd08b}
+.online.blink .led{background:#c4ffe0;box-shadow:0 0 10px #8fffc8}
+#send[aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 2px 12px;font-size:12px;color:#cbc6bc}
+.legend i{display:inline-block;margin-right:6px;vertical-align:-1px}
+.lg-needle,.lg-dirty{width:3px;height:12px;border-radius:1px;background:#f3f0e8;transform:rotate(25deg)}
+.lg-dirty{background:var(--amber)}
+.lg-ref{width:7px;height:7px;border-radius:50%;background:var(--ref);box-shadow:0 0 5px var(--ref);vertical-align:1px!important}
+.hint{margin-left:auto;color:var(--dim)}
+.touch-hint{display:none}
+@media (pointer:coarse){.mouse-hint{display:none}.touch-hint{display:inline}}
+
+/* Instrument: wood cheeks + powder-coated front panel, laid out in real panel percentages. */
+.device{display:flex;filter:drop-shadow(0 24px 26px #000b) drop-shadow(0 5px 6px #000a)}
+.cheek{flex:0 0 clamp(10px,1.6vw,26px);border-radius:5px 2px 2px 5px;background:linear-gradient(90deg,#0009,#ffd2a41f 26%,#0000 52%,#0000 70%,#000a),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='480'%3E%3Cfilter id='w' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5 .007' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.42 0 0 0 .1 .22 0 0 0 .05 .13 0 0 0 .03 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='60' height='480' filter='url(%23w)'/%3E%3C/svg%3E") 0 0/100% auto,#3e2219;box-shadow:inset 0 1px 1px #f2c59a66,inset 0 -2px 3px #000b}
+.cheek.r{transform:scaleX(-1)}
+.panel{--u:1cqw;position:relative;flex:1;min-width:0;container-type:inline-size;aspect-ratio:3.14;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .16 0 0 0 -.055'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(80% 160% at 28% -20%,#ffffff0e,#0000 62%),linear-gradient(#303031,#272728 40%,#212122);box-shadow:inset 0 1px #ffffff42,inset 0 -1px #000,inset 1px 0 #ffffff14,inset -1px 0 #000a}
+.panel::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 calc(4*var(--u)) #0007}
+.art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mods,.keypad{position:absolute;inset:0;pointer-events:none}
+.module,.controls,.prog{display:contents}
+.mtitle{display:none}
+.cell{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);transform:translate(-50%,-50%);pointer-events:auto}
+
+.dial{width:calc(6*var(--u));height:calc(6*var(--u));border-radius:50%;cursor:ns-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.dial.static{pointer-events:none;cursor:default}
+.face{position:absolute;inset:0}
+.scale{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scale line{stroke:var(--print);stroke-width:2.5;stroke-linecap:round}
+.scale text{fill:var(--print);font:700 10.5px Arial,Helvetica,sans-serif;text-anchor:middle;dominant-baseline:central}
+.knob{position:absolute;inset:25%;border-radius:50%;box-shadow:0 calc(.34*var(--u)) calc(.4*var(--u)) #000d,0 calc(.07*var(--u)) calc(.08*var(--u)) #000}
+.grip,.ptr,.refw{position:absolute;inset:0;border-radius:50%;transform:rotate(var(--angle,0deg));transition:transform .14s ease-out}
+.grip{background:radial-gradient(#0000 60%,#0000006b 100%),repeating-conic-gradient(#0c0c0d 0 3.2deg,#2d2d30 4deg 5deg,#0c0c0d 5.8deg 7.5deg)}
+.cap{position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 38% 30%,#38383b,#232325 42%,#171718 75%,#0f0f10);box-shadow:inset 0 calc(.05*var(--u)) calc(.05*var(--u)) #ffffff30,inset 0 calc(-.08*var(--u)) calc(.12*var(--u)) #000c,0 0 calc(.06*var(--u)) #000}
+.ptr::before{content:"";position:absolute;left:45.5%;width:9%;top:2%;height:41%;border-radius:calc(.08*var(--u));background:linear-gradient(90deg,#d6d1c6,#fcf9f2 45%,#d6d1c6);box-shadow:0 0 calc(.06*var(--u)) #000a}
+.gloss{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 33% 25%,#ffffff26,#ffffff08 32%,#0000 55%),linear-gradient(160deg,#0000 50%,#00000047)}
+.refw{display:none;transform:rotate(var(--ref,0deg))}
+.refw::before{content:"";position:absolute;left:50%;top:11.5%;width:6.5%;height:6.5%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ref);box-shadow:0 0 calc(.3*var(--u)) var(--ref)}
+.dirty .refw{display:block}
+.dirty .ptr::before{background:linear-gradient(90deg,#e48a40,#ffc995 45%,#e48a40)}
+.moving .grip,.moving .ptr{transition:none}
+.label{position:absolute;left:50%;top:calc(50% + 2.93*var(--u));transform:translate(-50%,-50%);font:700 calc(.72*var(--u))/1.08 Arial,Helvetica,sans-serif;letter-spacing:.01em;color:var(--print);white-space:pre;text-align:center;pointer-events:none}
+.two .label{top:calc(50% + 3.3*var(--u))}
+.endlabel .label{display:none}
+.dirty .label{color:var(--amber)}
+.selected .label{text-shadow:0 0 calc(.4*var(--u)) #ffad66aa}
+.value{position:absolute;left:50%;top:calc(50% - 3.55*var(--u));transform:translate(-50%,-50%);z-index:4;padding:calc(.2*var(--u)) calc(.42*var(--u));border-radius:calc(.3*var(--u));background:#0b0b0cee;border:1px solid #ffffff33;font:600 calc(.85*var(--u))/1 var(--mono);color:#fff;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
+.cell:hover .value,.cell:focus .value,.moving .value{opacity:1}
+.dirty .value{color:var(--amber)}
+
+.sw{width:calc(1.45*var(--u));height:calc(2.85*var(--u));padding:0;border:0;border-radius:calc(.16*var(--u));background:none;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.slot{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#050505,#171718 45%,#070707);box-shadow:inset 0 calc(.15*var(--u)) calc(.22*var(--u)) #000,0 calc(.05*var(--u)) 0 #ffffff21,0 calc(-.04*var(--u)) 0 #000a}
+.slot i{position:absolute;left:8%;right:8%;top:50%;height:47%;border-radius:calc(.09*var(--u));background:repeating-linear-gradient(#47474a 0 calc(.1*var(--u)),#121213 calc(.1*var(--u)) calc(.22*var(--u)));box-shadow:0 calc(.16*var(--u)) calc(.18*var(--u)) #000e,inset 0 calc(.05*var(--u)) #ffffff45,inset 0 calc(-.05*var(--u)) #000;transition:top .1s}
+.sw[data-pos=up] .slot i{top:3%}
+.sw[data-pos=mid] .slot i{top:26.5%}
+.sw.dirty .slot{box-shadow:inset 0 calc(.15*var(--u)) calc(.22*var(--u)) #000,0 0 0 calc(.1*var(--u)) #ffad66b0}
+.sw .stop,.sw .label{display:none}
+.sw .value{top:calc(50% - 2.55*var(--u))}
+
+.key{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(2.6*var(--u));height:calc(2.6*var(--u));transform:translate(-50%,-50%);padding:0;pointer-events:auto;border:calc(.11*var(--u)) solid #dad6cd;border-radius:calc(.42*var(--u));background:linear-gradient(#2b2b2d,#0f0f10);color:#f2efe8;font:700 calc(1.32*var(--u))/1 Arial,Helvetica,sans-serif;box-shadow:0 calc(.15*var(--u)) calc(.2*var(--u)) #000,inset 0 calc(.06*var(--u)) #ffffff2a}
+.key:active{transform:translate(-50%,-47%);background:linear-gradient(#19191b,#0a0a0b);box-shadow:0 calc(.05*var(--u)) calc(.08*var(--u)) #000}
+.encoder{position:absolute;left:21%;top:76%;width:calc(3.4*var(--u));height:calc(3.4*var(--u));transform:translate(-50%,-50%);border-radius:50%;cursor:ns-resize;touch-action:none;box-shadow:0 calc(.32*var(--u)) calc(.45*var(--u)) #000d,0 calc(.06*var(--u)) calc(.08*var(--u)) #000}
+.encoder .grip{--angle:var(--enc,0deg);background:repeating-conic-gradient(#0a0a0b 0 4deg,#444448 5.5deg 7deg,#0a0a0b 8.5deg 10deg)}
+.encoder .cap{inset:15%}
+.led7{position:absolute;left:3.6%;top:13.2%;width:10.2%;overflow:visible}
+.led7 polygon{fill:#ff3b27;opacity:.055}
+.led7 polygon.on{opacity:1}
+.badge{position:absolute;left:16.1%;top:13.3%;width:10%;height:6.7%;display:grid;place-items:center;border-radius:calc(.45*var(--u));background:linear-gradient(#fdfcf8,#e4e1d9);box-shadow:inset 0 0 0 calc(.08*var(--u)) #b8b4ab,0 calc(.06*var(--u)) calc(.1*var(--u)) #000a;color:#141414;font:700 calc(1.6*var(--u))/1 "Times New Roman",Georgia,serif;font-variant:small-caps;letter-spacing:.03em}
+
+#status{margin:10px 4px 0;min-height:1.5em;font-size:12.5px;color:#d8d2c6}
+#status.error,#error{color:#ff9c80}
+.inspector{position:sticky;bottom:0;z-index:5;margin:12px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(190px,1fr) minmax(260px,1.7fr) auto;align-items:center;gap:6px 20px;background:linear-gradient(#202021f2,#151516f7);border:1px solid #ffffff1f;border-bottom:0;border-radius:12px 12px 0 0;box-shadow:0 -8px 24px #0007;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#topic{font:700 14px/1.35 var(--mono);letter-spacing:.3px}
+.meter{font:600 12.5px/1.4 var(--mono);color:#c9c4ba}
+.meter b{font-size:14px}
+.knobctl{display:flex;align-items:center;gap:8px}
+.knobctl input{flex:1;min-width:0;height:30px;accent-color:#f2a35e}
+.knobctl button{width:38px;height:36px;padding:0;font-size:18px;line-height:1}
+.choices{display:flex;flex-wrap:wrap;gap:6px}
+.choices button{padding:6px 12px;font:600 12.5px var(--mono)}
+.choices button[aria-pressed=true]{background:linear-gradient(#f4eadb,#dcd0bd);color:#1d1b18;border-color:#fff3e0}
+.ins-actions{display:flex;gap:6px}
+.ins-actions button{font-size:13px;white-space:nowrap}
+#explain{grid-column:1/-1;margin:0;color:#bab5ab;font-size:12.5px}
+
+dialog{color:var(--ink);border:1px solid #555;border-radius:14px;width:min(94vw,540px);max-height:88vh;padding:22px;background:#212224;box-shadow:0 25px 70px #000a}
+dialog::backdrop{background:#080909bf}
+dialog h2{font-size:18px;margin:0}
+dialog h3{font-size:14px;margin:16px 0 0}
+dialog p,dialog li{color:#cfcac2;line-height:1.7;font-size:13.5px}
+dialog p{margin:6px 0}
+dialog ul{padding-left:18px;margin:6px 0}
+dialog label{display:block;margin:14px 0 5px}
+dialog select{width:100%}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.close{font-size:20px;padding:0 11px}
+.dactions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#diffList button{width:100%;display:flex;justify-content:space-between;gap:10px;margin:7px 0;text-align:left;font:13px var(--mono)}
+#diffList span{color:var(--amber)}
+
+/* Phones and tablets: same parts, stacked into touch-sized sections. */
+@media (max-width:1079px){
+ main{padding-inline:6px}
+ .preset{order:3;flex-basis:100%;max-width:none}
+ .legend{margin-inline:4px}
+ .panel{--u:11px;aspect-ratio:auto;container-type:normal;padding:14px 10px 20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .16 0 0 0 -.055'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),#2a2a2b}
+ .panel::after{box-shadow:inset 0 0 30px #0006}
+ .art,.keypad,.encoder,.dial.static{display:none}
+ .prog{display:flex;align-items:center;gap:12px;margin:0 2px 22px}
+ .led7{position:static;width:118px;padding:7px 9px;border-radius:5px;background:#100706;box-shadow:inset 0 2px 5px #000,0 1px #ffffff1a}
+ .badge{position:static;width:auto;height:auto;padding:6px 12px;font-size:18px;border-radius:5px}
+ .mods{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:22px 10px;pointer-events:auto}
+ .module{display:block;position:relative;grid-column:span 2;border:2px solid var(--print);border-radius:11px;padding:18px 4px 8px}
+ .module.small{grid-column:span 1}
+ .mtitle{display:block;position:absolute;left:50%;top:0;transform:translate(-50%,-56%);margin:0;padding:0 8px;background:#2a2a2b;color:var(--print);font:700 13px/1 Arial,Helvetica,sans-serif;letter-spacing:.07em;white-space:nowrap}
+ .untitled .mtitle{display:none}
+ .controls{display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:flex-start;gap:12px 0}
+ .cell{position:relative;left:auto;top:auto;transform:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+ .dial{width:78px;height:auto;padding:2px 0;border-radius:12px}
+ .face{position:relative;inset:auto;width:66px;height:66px}
+ .scale text{font-size:13.5px}
+ .label,.two .label{position:static;transform:none;font-size:10.5px;line-height:1.15;white-space:normal;max-width:78px}
+ .endlabel .label{display:block}
+ .value{position:static;transform:none;opacity:1;padding:0;border:0;background:none;font-size:11.5px;color:#c8c3b8}
+ .sw{width:50px;height:auto;padding:0 0 2px;border-radius:10px;gap:5px}
+ .sw .slot{position:relative;inset:auto;width:20px;height:40px;border-radius:3px}
+ .sw .stop{display:flex;align-items:center;justify-content:center;height:16px;font:700 10px/1 Arial,Helvetica,sans-serif;color:var(--print);white-space:nowrap}
+ .sw .stop svg{width:18px;height:18px;fill:none;stroke:var(--print);stroke-width:1.3;stroke-linejoin:round}
+ .sw .stop:empty{display:none}
+ .sw .stop:empty~.label{display:block}
+ .sw .value{display:block}
+ .dial.selected,.sw.selected{background:#ffffff0d}
+ .inspector{grid-template-columns:1fr auto;gap:8px 10px;margin-inline:-6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+ .ins-ctl{grid-column:1/-1;grid-row:2}
+ #explain{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px}
+ .meter b{font-size:13px}
+ .ins-actions button{padding:7px 10px}
+}
+@media (max-width:1079px) and (min-width:700px){.mods{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:400px){.dial{width:72px}.face{width:60px;height:60px}.sw{width:44px}.brand small{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+ <header class="bar">
+  <div class="brand"><b>PRO-800</b><small>PANEL EDITOR</small></div>
+  <div class="preset">
+   <button id="prev" aria-label="前の音色">‹</button>
+   <select id="patchSel" aria-label="音色"></select>
+   <button id="next" aria-label="次の音色">›</button>
+   <span class="chip" id="source">DEMO</span>
+  </div>
+  <div class="actions">
+   <button id="demo" hidden>デモに戻る</button>
+   <button id="openFile">.syx を開く</button><input type="file" id="file" hidden>
+   <button id="refresh" hidden>本体から再読込</button>
+   <button id="send" hidden aria-pressed="false">CC送信：オフ</button>
+   <button id="helpBtn">使い方</button>
+   <button id="connect" class="primary"><i class="led"></i><span id="connection">MIDI 接続</span></button>
+  </div>
+ </header>
+ <div class="legend">
+  <span><i class="lg-needle"></i>現在の位置</span>
+  <span><i class="lg-dirty"></i>変更したつまみ</span>
+  <span><i class="lg-ref"></i>読込時の位置</span>
+  <span class="hint mouse-hint">上下ドラッグで調整 · Shiftで微調整 · ダブルクリックで戻す · テンキーとVALUEで音色切替</span>
+  <span class="hint touch-hint">つまみを左右になぞって調整 · タップで選んで下のスライダーで微調整</span>
+ </div>
+ <div class="device">
+  <div class="cheek"></div>
+  <div class="panel" id="panel">
+   <svg class="art" id="art" viewBox="0 0 1000 318.5" aria-hidden="true"></svg>
+   <div class="prog"><svg class="led7" id="led" viewBox="0 0 92 29" role="img" aria-label="プログラム番号"></svg><div class="badge" aria-hidden="true">Pro~800</div></div>
+   <div class="keypad" id="keypad" aria-label="プログラム選択テンキー"></div>
+   <div class="encoder" id="encoder" tabindex="0" role="button" aria-label="VALUE（回すと前後の音色に切り替え）"><div class="grip"></div><div class="cap"></div><div class="gloss"></div></div>
+   <div class="mods" id="mods"></div>
+  </div>
+  <div class="cheek r"></div>
+ </div>
+ <p id="status" role="status"></p>
+ <section class="inspector" id="inspector" aria-label="選択中のパラメーター">
+  <div class="ins-head"><div id="topic"></div><div class="meter">読込時 <b class="aqua" id="before"></b> → 現在 <b id="after"></b></div></div>
+  <div class="ins-ctl">
+   <div class="knobctl" id="knobCtl"><button id="minus" aria-label="1目盛り下げる">−</button><input type="range" id="range" min="0" max="127" step="1" aria-label="選択中のつまみ"><button id="plus" aria-label="1目盛り上げる">＋</button></div>
+   <div class="choices" id="choices" hidden></div>
+  </div>
+  <div class="ins-actions"><button id="undo">元に戻す</button><button id="changes">変更一覧</button></div>
+  <p id="explain"></p>
+ </section>
+</main>
+<dialog id="help">
+ <div class="dhead"><h2>使い方</h2><button class="close" aria-label="閉じる">×</button></div>
+ <h3>パネルの見方</h3>
+ <p>白い指針がいまの位置です。つまみを動かすと指針がオレンジになり、読み込んだときの位置に水色の点が出ます。数値は本体パネルの目盛り（0〜10、または −5〜+5）に合わせた目安です。</p>
+ <h3>操作</h3>
+ <ul>
+  <li>PC：つまみを上下ドラッグ（Shiftで微調整）、矢印キー、ダブルクリックで元に戻す。スイッチはクリック。</li>
+  <li>スマホ：つまみを左右になぞる。縦方向はそのままスクロールします。タップで選ぶと、下のスライダーと −／＋ で細かく調整できます。</li>
+  <li>テンキーで2桁を押すとその番号の音色、VALUEを回すと前後の音色に切り替えます（PC表示のみ）。</li>
+ </ul>
+ <h3>実機と接続</h3>
+ <ul>
+  <li>PCの Chrome／Edge、または Android の Chrome で使えます。Android は USB-C → USB-B ケーブルで本体とつなぎます。</li>
+  <li>スマホで接続するには、このページを HTTPS のURLで開く必要があります。</li>
+  <li>iPhone／iPad はブラウザが Web MIDI に対応していないため、デモと .syx ファイルの表示・編集だけ使えます。</li>
+  <li>本体は PRESET モード、MIDI CC を TxRx、Program Change の送信を有効にし、チャンネルを合わせてください。</li>
+ </ul>
+ <h3>安全のために</h3>
+ <p>最初は受信のみです。「CC送信」をオンにしたときだけ、操作した項目と、テンキー・VALUEによる音色切替を本体へ送ります。音色を切り替えると本体の未保存の編集は消えます。本体メモリーへの書き込み機能はありません。</p>
+</dialog>
+<dialog id="midi">
+ <div class="dhead"><h2>PRO-800 と接続</h2><button class="close" aria-label="閉じる">×</button></div>
+ <p>USBで接続し、同じ本体の入出力を選んでください。本体は PRESET モード、MIDI CC は TxRx にします。</p>
+ <button id="ports">MIDI 機器を検出・更新</button>
+ <div id="settings" hidden>
+  <label for="input">MIDI IN　本体 → 画面</label><select id="input"></select>
+  <label for="output">MIDI OUT　画面 → 本体</label><select id="output"></select>
+  <label for="channel">MIDI チャンネル</label><select id="channel"></select>
+ </div>
+ <p id="error" role="alert"></p>
+ <div class="dactions"><button id="read" class="primary" disabled>選択中の保存音色を読む</button><button id="disconnect" hidden>切断</button></div>
+ <p>最初は読み出し専用です。SysExで選択番号と保存値を問い合わせます。本体で保存していない変更や、つまみの物理的な向きは読み出せません。</p>
+</dialog>
+<dialog id="diff"><div class="dhead"><h2>読込時からの変更</h2><button class="close" aria-label="閉じる">×</button></div><p>項目を選ぶとその操作子に移動します。</p><div id="diffList"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const address=n=>'ABCD'[Math.floor(n/100)]+'-'+pad(n%100);
+const clamp=v=>Math.min(1,Math.max(0,v));
+const f2=n=>+n.toFixed(2);
+const params=new Map();
+const bool=['OFF','ON'];
+const shapes=['PULSE','TRI','RAND','SINE','NOISE','SAW'];
+const BIPOLAR=new Set([14,17,26]);
+const R1=15.3,R2=37.9,R3=61.2,R4=83.3,LB=9.2;
+const X=p=>p*10,Y=p=>p*3.185;
+const PRINT='#ebe8e1';
+const WAVES={
+ saw:'M0 9 9 0V9',tri:'M0 9 4.5 0 9 9',pulse:'M0 9H2V0H7V9H9',
+ sine:'M0 4.5C1.2-1.5 3.3-1.5 4.5 4.5S7.8 10.5 9 4.5',
+ random:'M0 6H2V1H4V8H6V3H8V5H9',noise:'M0 5 1 1.5 2 8 3 2.5 4 7 5 0 6 6.5 7 2 8 8.5 9 4'
+};
+// Positions are percentages of the real 80HP front panel (x of width, y of height).
+const MODULES=[
+ {id:'oscA',title:'OSCILLATOR A',box:[29.3,5.7,64.9,26.7],tx:47.1},
+ {id:'oscB',title:'OSCILLATOR B',box:[29.3,28.4,64.9,49.2],tx:47.1},
+ {id:'noise',title:'NOISE',box:[57.2,51,64.9,71.6],small:true},
+ {id:'glide',title:'GLIDE',box:[57.2,73.3,64.9,94.3],small:true},
+ {id:'filter',title:'FILTER',box:[65.5,28.4,92.1,71.6],tx:78.8},
+ {id:'fenv',title:'FILTER ENVELOPE'},
+ {id:'amp',title:'AMPLIFIER',box:[65.5,73.3,92.1,94.3],tx:78.8},
+ {id:'poly',title:'POLY-MOD',box:[29.3,51,56.6,71.6],tx:47.1},
+ {id:'lfo',title:'LFO-MOD',box:[29.3,73.3,56.6,94.3],tx:47.1}
+];
+const modById={};
+for(const m of MODULES){
+ const el=document.createElement('section');
+ el.className='module'+(m.small?' small untitled':'');
+ el.innerHTML=`<h3 class="mtitle">${m.title}</h3><div class="controls"></div>`;
+ $('mods').append(el);
+ modById[m.id]={...m,el,row:el.lastChild};
+}
+function knobFace(bipolar){
+ const nums=bipolar?['−5','4','3','2','1','0','1','2','3','4','+5']:['0','1','2','3','4','5','6','7','8','9','10'];
+ let s='';
+ for(let i=0;i<11;i++){
+  const a=(-150+30*i)*Math.PI/180,sx=Math.sin(a),sy=-Math.cos(a);
+  s+=`<line x1="${f2(sx*28)}" y1="${f2(sy*28)}" x2="${f2(sx*34)}" y2="${f2(sy*34)}"/>`;
+  const [tx,ty]=i===0?[-21,35]:i===10?[21,35]:[sx*43.5,sy*43.5];
+  s+=`<text x="${f2(tx)}" y="${f2(ty)}">${nums[i]}</text>`;
+ }
+ return `<div class="face"><svg class="scale" viewBox="-50 -50 100 100" aria-hidden="true">${s}</svg><div class="refw"></div><div class="knob"><div class="grip"></div><div class="cap"></div><div class="ptr"></div><div class="gloss"></div></div></div>`;
+}
+let base={},live={},selected=15,list=[],index=0,source='DEMO',drag=null;
+let input=null,output=null,access=null,channel=0,tx=false,pending=null,timer,ready=false;
+let entry='',entryTimer,progTarget=null,pcTimer,blinkTimer,encAngle=0;
+const fine=new Map();
+function control(mod,cc,label,x,y,tip,extra={}){
+ const m=modById[mod],options=extra.options||null,name=label.replace('\n',' ');
+ const el=document.createElement(options?'button':'div');
+ const aria=m.title===name?name:m.title+' '+name;
+ const p={cc,label:name,tip,options,el,group:m.title,x,y,aria,...extra};
+ params.set(cc,p);
+ el.className='cell '+(options?'sw':'dial')+(label.includes('\n')?' two':'')+(extra.end?' endlabel':'');
+ el.style.setProperty('--x',x);el.style.setProperty('--y',y);
+ el.setAttribute('aria-label',aria);
+ el.addEventListener('focus',()=>focusParam(cc));
+ if(options){
+  el.type='button';
+  const mark=extra.icon?`<svg viewBox="-1 -1 11 11"><path d="${WAVES[extra.icon]}"/></svg>`:extra.top?extra.top.split('\n')[0]:'';
+  el.innerHTML=`<span class="stop">${mark}</span><span class="slot"><i></i></span><span class="label">${label}</span><span class="value"></span>`;
+  el.addEventListener('click',()=>edit(cc,(live[cc]+1)%options.length));
+ }else{
+  el.tabIndex=0;
+  el.setAttribute('role','slider');
+  el.setAttribute('aria-valuemin','0');
+  el.setAttribute('aria-valuemax','127');
+  el.innerHTML=knobFace(BIPOLAR.has(cc))+`<span class="label">${label}</span><span class="value"></span>`;
+  el.addEventListener('pointerdown',e=>{
+   if(e.button!==0||drag||pending)return;
+   el.focus({preventScroll:true});
+   const mouse=e.pointerType==='mouse';
+   drag={id:e.pointerId,cc,x:e.clientX,y:e.clientY,v:live[cc],mouse,active:mouse};
+   if(mouse){el.setPointerCapture(e.pointerId);el.classList.add('moving');e.preventDefault()}
+  });
+  el.addEventListener('pointermove',e=>{
+   if(!drag||drag.id!==e.pointerId||drag.cc!==cc)return;
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+   // Touch only takes horizontal strokes so vertical swipes keep scrolling the page.
+   if(!drag.active){
+    if(Math.abs(dx)<7||Math.abs(dx)<Math.abs(dy))return;
+    drag.active=true;el.classList.add('moving');
+   }
+   drag.x=e.clientX;drag.y=e.clientY;
+   drag.v=clamp(drag.v+(drag.mouse?dx-dy:dx)/(drag.mouse?(e.shiftKey?760:170):230));
+   edit(cc,Math.round(drag.v*127)/127);
+  });
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,e=>{if(drag?.id===e.pointerId)endDrag()});
+  el.addEventListener('dblclick',()=>edit(cc,base[cc]));
+  el.addEventListener('keydown',e=>{
+   const step={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10}[e.key];
+   if(!step&&e.key!=='Home'&&e.key!=='End')return;
+   e.preventDefault();
+   edit(cc,step?clamp((Math.round(live[cc]*127)+step)/127):Number(e.key==='End'));
+  });
+ }
+ p.valueEl=el.querySelector('.value');
+ m.row.append(el);
+}
+function endDrag(){
+ if(drag)params.get(drag.cc).el.classList.remove('moving');
+ drag=null;
+}
+const TIP={
+ freq:'オシレーターの音程。実際の音程は本体の周波数モード（Free／Semi／Oct）でも変わります。',
+ saw:'ノコギリ波。倍音が多く、明るく厚い音になります。',
+ tri:'三角波。柔らかく丸い音になります。',
+ pulse:'パルス波。PULSE WIDTH で音色が変わります。',
+ pw:'パルス波の幅。中央付近で矩形波になります。パルス波をオンにすると効きます。',
+ level:'このオシレーターの音量。5を超えると少しずつ歪みが加わります。',
+ a:w=>`鍵盤を押してから${w}が最大になるまでの時間。`,
+ d:w=>`最大からサステインの${w}まで下がる時間。`,
+ s:w=>`鍵盤を押し続けている間の${w}。`,
+ r:w=>`鍵盤を離してから${w}の変化が収まるまでの時間。`
+};
+control('oscA',8,'FREQUENCY',33,R1,TIP.freq);
+control('oscA',54,'SYNC',39.4,R1+1.9,'OSC A を OSC B に同期させ、倍音の強い音にします。',{options:bool,top:'SYNC',bottom:'OFF'});
+control('oscA',48,'SAW',44,R1+1.9,TIP.saw,{options:bool,icon:'saw'});
+control('oscA',49,'TRI',47.1,R1+1.9,TIP.tri,{options:bool,icon:'tri'});
+control('oscA',50,'PULSE',50.2,R1+1.9,TIP.pulse,{options:bool,icon:'pulse'});
+control('oscA',10,'PULSE WIDTH',55,R1,TIP.pw);
+control('oscA',9,'LEVEL',61.1,R1,TIP.level);
+control('oscB',11,'FREQUENCY',33,R2,TIP.freq);
+control('oscB',14,'FINE',39.4,R2,'OSC B の音程を細かくずらし、うねり（デチューン）を作ります。');
+control('oscB',51,'SAW',44,R2+1.9,TIP.saw,{options:bool,icon:'saw'});
+control('oscB',52,'TRI',47.1,R2+1.9,TIP.tri,{options:bool,icon:'tri'});
+control('oscB',53,'PULSE',50.2,R2+1.9,TIP.pulse,{options:bool,icon:'pulse'});
+control('oscB',13,'PULSE WIDTH',55,R2,TIP.pw);
+control('oscB',12,'LEVEL',61.1,R2,TIP.level);
+control('noise',37,'NOISE',61.1,R3,'ノイズを混ぜる量。息づかいや打楽器の質感を加えます。');
+control('glide',30,'GLIDE',61.1,R4,'音から音へ滑らかに移る時間（ポルタメント）。');
+control('filter',15,'CUTOFF',69.6,R2,'フィルターの開き具合。右に回すほど明るい音になります。');
+control('filter',16,'RESONANCE',75.9,R2,'カットオフ付近を強調し、クセのある音にします。');
+control('filter',17,'ENVELOPE\nAMOUNT',82.1,R2,'フィルター・エンベロープのかかる深さ。0より下げると逆向きにかかります。');
+control('filter',60,'KEYBOARD',88.2,R2+1.7,'高い鍵盤ほどフィルターを開く量（キーボード・トラッキング）。',{options:['OFF','1/2','FULL'],side:['FULL','1/2','OFF'],ly:R2+LB});
+control('fenv',21,'ATTACK',69.6,R3,TIP.a('明るさ'));
+control('fenv',20,'DECAY',75.9,R3,TIP.d('明るさ'));
+control('fenv',19,'SUSTAIN',82.2,R3,TIP.s('明るさ'));
+control('fenv',18,'RELEASE',88.4,R3,TIP.r('明るさ'));
+control('amp',25,'ATTACK',69.6,R4,TIP.a('音量'));
+control('amp',24,'DECAY',75.9,R4,TIP.d('音量'));
+control('amp',23,'SUSTAIN',82.2,R4,TIP.s('音量'));
+control('amp',22,'RELEASE',88.4,R4,TIP.r('音量'));
+control('poly',26,'FIL ENV',33,R3,'フィルター・エンベロープを変調源として使う量。中央が0です。',{end:'FIL ENV'});
+control('poly',27,'OSC B',39.4,R3,'OSC B の波形を変調源として使う量。',{end:'OSC B'});
+control('poly',55,'FREQ A',47.1,R3+.8,'ポリモッドを OSC A の音程にかけます。',{options:bool,top:'FREQ A'});
+control('poly',56,'FILTER',50.2,R3+.8,'ポリモッドをフィルターにかけます。',{options:bool,top:'FILTER'});
+control('poly',65,'UNISON',55,R3+.8,'全ボイスを重ね、厚い音で発音します。',{options:bool,top:'UNISON\nTRACK',bottom:'OFF'});
+control('lfo',28,'FREQUENCY',33,R4,'LFO（周期的な揺れ）の速さ。');
+control('lfo',57,'SHAPE',37.7,R4-.3,'LFO の波形。押すたびに切り替わります（本体のスイッチは上下2種の組み合わせ）。',{options:shapes,icons:[['tri','sine','saw'],['pulse','random','noise']],ly:R4+LB});
+control('lfo',29,'INITIAL AMOUNT',42.5,R4,'モジュレーションホイールを使わないときの揺れの深さ。');
+control('lfo',74,'FREQ A-B',48.6,R4-.3,'LFO で両オシレーターの音程を揺らします（ビブラート）。',{options:bool,top:'FREQ A-B'});
+control('lfo',76,'PW A-B',51.7,R4-.3,'LFO でパルス幅を動かします。',{options:bool,top:'PW A-B'});
+control('lfo',75,'FILTER',54.9,R4-.3,'LFO でフィルターを周期的に開閉します。',{options:bool,top:'FILTER'});
+for(const [x,y,label,bip,angle] of [[96.4,R2,'MASTER TUNE',true,0],[96.4,R4,'VOLUME',false,45]]){
+ const el=document.createElement('div');
+ el.className='cell dial static';
+ el.style.cssText=`--x:${x};--y:${y};--angle:${angle}deg`;
+ el.setAttribute('aria-hidden','true');
+ el.innerHTML=knobFace(bip)+`<span class="label">${label}</span>`;
+ $('mods').append(el);
+}
+for(const [d,x,y] of [[1,5.3,33],[2,8.6,33],[3,12,33],[4,5.3,44.5],[5,8.6,44.5],[6,12,44.5],[7,5.3,55.5],[8,8.6,55.5],[9,12,55.5],[0,8.6,66.9]]){
+ const b=document.createElement('button');
+ b.className='key';b.textContent=d;b.style.cssText=`--x:${x};--y:${y}`;
+ b.setAttribute('aria-label','プログラム '+d);
+ b.onclick=()=>keypad(String(d));
+ $('keypad').append(b);
+}
+function buildArt(){
+ const ctx=document.createElement('canvas').getContext('2d');
+ const width=(text,size,ls=0)=>{ctx.font=`700 ${size}px Arial, Helvetica, sans-serif`;return ctx.measureText(text).width+ls*text.length};
+ const T=(x,y,s,text,attr='')=>`<text x="${f2(x)}" y="${f2(y)}" font-size="${s}" ${attr}>${text}</text>`;
+ const icon=(name,x,y,sc=1)=>`<path d="${WAVES[name]}" transform="translate(${f2(x-4.5*sc)} ${f2(y-4.5*sc)}) scale(${sc})" fill="none" stroke="${PRINT}" stroke-width="${f2(1.15/sc)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+ let deco='',lines='',print='',top='';
+ deco+='<rect x="26" y="29.3" width="260" height="259.9" rx="9" fill="url(#plate)" stroke="#0c0c0c" stroke-width="1.4"/><rect x="26.8" y="30.1" width="258.4" height="258.3" rx="8.3" fill="none" stroke="#ffffff12" stroke-width=".7"/>';
+ print+=T(86,34.5,6.4,'PROGRAM')+T(86,238.5,6.4,'PROGRAM SELECT')+T(210,272.5,6.4,'VALUE');
+ lines+='<path d="M141 41.4V277" stroke-width="1.1"/>';
+ for(const y of [87.9,123.6,159.9])lines+=`<path d="M148 ${y}H274" stroke-width=".9"/>`;
+ for(const [x,y,l,lit,red] of [[162,105.1,'PRESET',1],[195,105.1,'PERF'],[228,105.1,'SETTINGS'],[261,105.1,'TUNE'],[162,141.7,'SYNC|SOURCE'],[211.5,141.7,'SYNC|CLOCK'],[261,141.7,'REC',0,1],[162,176.8,'SEQ|1'],[195,176.8,'SEQ|2'],[228,176.8,'ARP|UP-DN'],[261,176.8,'ARP|ASSIGN']]){
+  deco+=`<rect x="${x-13}" y="${f2(y-12.5)}" width="26" height="25" rx="4.5" fill="url(#${red?'red':'key'})" stroke="${red?'#ff9a8c':PRINT}" stroke-width="1.2" filter="url(#drop)"/>`;
+  const ls=l.split('|');
+  ls.forEach((s,i)=>print+=T(x,y+(i-(ls.length-1)/2)*5.4,4.5,s));
+  if(lit!==undefined)top+=`<circle cx="${x-9}" cy="${f2(y-8.4)}" r="1.7" fill="${lit?'url(#ledr)':'#3a1512'}"${lit?' filter="url(#glow)"':''}/>`;
+ }
+ for(const m of MODULES){
+  if(!m.box)continue;
+  const x0=X(m.box[0]),y0=Y(m.box[1]),x1=X(m.box[2]),y1=Y(m.box[3]),r=11;
+  if(m.small){lines+=`<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(x1-x0)}" height="${f2(y1-y0)}" rx="${r}"/>`;continue}
+  const tx=X(m.tx),gw=width(m.title,8.4,.5)+9,gl=tx-gw/2,gr=tx+gw/2;
+  lines+=`<path d="M${f2(gr)} ${f2(y0)}H${f2(x1-r)}A${r} ${r} 0 0 1 ${f2(x1)} ${f2(y0+r)}V${f2(y1-r)}A${r} ${r} 0 0 1 ${f2(x1-r)} ${f2(y1)}H${f2(x0+r)}A${r} ${r} 0 0 1 ${f2(x0)} ${f2(y1-r)}V${f2(y0+r)}A${r} ${r} 0 0 1 ${f2(x0+r)} ${f2(y0)}H${f2(gl)}"/>`;
+  print+=T(tx,y0,8.4,m.title,'letter-spacing=".5"');
+ }
+ for(const [text,x,y,dash] of [['SHAPE',47.1,R1+LB+.2,12],['SHAPE',47.1,R2+LB+.2,12],['SOURCE AMOUNT',36.2,R3+8.6,11],['DESTINATION',48.65,R3+7,0],['DESTINATION',51.75,R4+5.8,5]]){
+  const cx=X(x),cy=Y(y);
+  print+=T(cx,cy,7.2,text,'letter-spacing=".2"');
+  if(dash){const w=width(text,7.2,.2)/2+3.5;lines+=`<path d="M${f2(cx-w-dash)} ${f2(cy)}H${f2(cx-w)}M${f2(cx+w)} ${f2(cy)}H${f2(cx+w+dash)}" stroke-width="1"/>`}
+ }
+ for(const p of params.values()){
+  const cx=X(p.x),cy=Y(p.y);
+  if(p.end)print+=T(cx+18.2,cy+21,6.1,p.end,'text-anchor="start"');
+  if(!p.options)continue;
+  if(p.icon)print+=icon(p.icon,cx,cy-19.5);
+  if(p.top){const ls=p.top.split('\n');ls.forEach((s,i)=>print+=T(cx,cy-19.5-(ls.length-1-i)*6.2,5.6,s))}
+  if(p.bottom)print+=T(cx,cy+18,5.4,p.bottom);
+  if(p.icons)p.icons.forEach((row,j)=>row.forEach((n,i)=>print+=icon(n,cx+(i-1)*10.5,j?cy+18.5:cy-19.5,.82)));
+  if(p.side)p.side.forEach((s,i)=>print+=T(cx+11.5,cy+(i-1)*12.2,5.2,s,'text-anchor="start"'));
+  if(p.ly)print+=T(cx,Y(p.ly)+.6,7.2,p.label);
+ }
+ print+=T(655,22.6,8.3,'ANALOG  8-VOICE POLYPHONIC SYNTHESIZER','text-anchor="start" textLength="212" lengthAdjust="spacingAndGlyphs"');
+ [[688,'SYNC IN',1],[735,'FILTER CV IN',1],[780,'PHONES',0],[827,'AUDIO OUT',0]].forEach(([x,l,inp])=>{
+  deco+=`<g transform="translate(${x} 48.7)"><circle r="8.6" fill="url(#nut)" filter="url(#drop)"/><circle r="8.6" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".6"/><circle r="5.6" fill="url(#jin)"/><circle r="2.5" fill="#030303" stroke="#6f6f6f" stroke-width=".5"/></g>`;
+  print+=`<path d="${inp?'M-2.3 -1.4H2.3L0 1.6Z':'M-2.3 1.4H2.3L0 -1.6Z'}" transform="translate(${x} 37)"/>`+T(x,69,4.6,l);
+ });
+ deco+='<g transform="translate(882 51)"><circle r="15.6" fill="url(#chrome)" filter="url(#drop)"/><circle r="13.2" fill="#202021"/><circle r="11.6" fill="url(#din)"/><rect x="-1.6" y="-11.8" width="3.2" height="2.8" fill="#202021"/>';
+ for(const a of [0,45,90,135,180]){const t=a*Math.PI/180;deco+=`<circle cx="${f2(Math.cos(t)*7)}" cy="${f2(Math.sin(t)*7-1.2)}" r="1.25" fill="url(#pin)" stroke="#000" stroke-width=".4"/>`}
+ deco+='</g>';
+ print+=T(882,78.6,6.2,'MIDI IN')+T(962,203.5,4.8,'POWER');
+ top+='<circle cx="962" cy="189.5" r="4.6" fill="#121212" stroke="#4a4a4a" stroke-width=".5"/><circle cx="962" cy="189.5" r="3.3" fill="url(#ledr)" filter="url(#glow)"/>';
+ [[30,8.2,20],[336,8.2,65],[662,8.2,110],[962,8.2,35],[30,310.3,80],[336,310.3,5],[662,310.3,50],[962,310.3,95]].forEach(([x,y,r])=>top+=`<g transform="translate(${x} ${y}) rotate(${r})"><circle r="6.6" fill="url(#screw)" stroke="#000" stroke-width=".6" filter="url(#drop)"/><path d="M-3.6 0H3.6M0 -3.6V3.6" stroke="#050505" stroke-width="1.5" stroke-linecap="round"/><path d="M-3.3 .7H3.3M.7 -3.3V3.3" stroke="#ffffff26" stroke-width=".45"/></g>`);
+ $('art').innerHTML=`<defs>
+  <linearGradient id="plate" x2="0" y2="1"><stop offset="0" stop-color="#2f2f31"/><stop offset="1" stop-color="#222223"/></linearGradient>
+  <linearGradient id="key" x2="0" y2="1"><stop offset="0" stop-color="#2c2c2e"/><stop offset="1" stop-color="#0f0f10"/></linearGradient>
+  <linearGradient id="red" x2="0" y2="1"><stop offset="0" stop-color="#ff6b5a"/><stop offset="1" stop-color="#cf281c"/></linearGradient>
+  <radialGradient id="nut" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#f4f4f2"/><stop offset=".55" stop-color="#a9a9a6"/><stop offset="1" stop-color="#5d5d5b"/></radialGradient>
+  <radialGradient id="jin" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#121212"/></radialGradient>
+  <linearGradient id="chrome" x2="1" y2="1"><stop offset="0" stop-color="#fafafa"/><stop offset=".45" stop-color="#9c9c9a"/><stop offset=".55" stop-color="#d9d9d6"/><stop offset="1" stop-color="#5a5a58"/></linearGradient>
+  <radialGradient id="din" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#1c1c1d"/><stop offset="1" stop-color="#070707"/></radialGradient>
+  <radialGradient id="pin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8a8a86"/></radialGradient>
+  <radialGradient id="screw" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#5c5c5f"/><stop offset=".6" stop-color="#202022"/><stop offset="1" stop-color="#0b0b0c"/></radialGradient>
+  <radialGradient id="ledr" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffd2c6"/><stop offset=".35" stop-color="#ff3b28"/><stop offset="1" stop-color="#9a140c"/></radialGradient>
+  <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.1" stdDeviation=".9" flood-color="#000" flood-opacity=".85"/></filter>
+ </defs>${deco}<g fill="none" stroke="${PRINT}" stroke-width="2">${lines}</g><g fill="${PRINT}" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">${print}</g>${top}`;
+}
+const SEG={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg','A':'abcefg','B':'cdefg','C':'adef','D':'bcdeg','-':'g','_':'d',' ':''};
+function buildLED(){
+ const t=3,w=12.5,h=21,g=.7;
+ const H=(y,a,b)=>[[a,y],[a+t/2,y-t/2],[b-t/2,y-t/2],[b,y],[b-t/2,y+t/2],[a+t/2,y+t/2]];
+ const V=(x,a,b)=>[[x,a],[x+t/2,a+t/2],[x+t/2,b-t/2],[x,b],[x-t/2,b-t/2],[x-t/2,a+t/2]];
+ const seg={a:H(0,g,w-g),b:V(w,g,h/2-g),c:V(w,h/2+g,h-g),d:H(h,g,w-g),e:V(0,h/2+g,h-g),f:V(0,g,h/2-g),g:H(h/2,g,w-g)};
+ let s='<defs><filter id="ledglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g transform="skewX(-7)" filter="url(#ledglow)">';
+ for(let i=0;i<4;i++)for(const k of 'abcdefg')s+=`<polygon data-d="${i}" data-s="${k}" points="${seg[k].map(([x,y])=>f2(x+9+i*21.5)+','+f2(y+4)).join(' ')}"/>`;
+ $('led').innerHTML=s+'</g>';
+}
+function renderLED(text){
+ const chars=[...text.padEnd(4)].slice(0,4);
+ for(const poly of $('led').querySelectorAll('polygon'))poly.classList.toggle('on',(SEG[chars[poly.dataset.d].toUpperCase()]??'').includes(poly.dataset.s));
+ $('led').setAttribute('aria-label','プログラム '+text.trim());
+}
+buildArt();buildLED();
+const demos=[
+ ['Velvet Pad',[64,83,64,64,71,49,9,55,22,65,82,75,68,53,96,93,60,40,0,0,30,14,0,6],[48,50,51,57,60,76]],
+ ['Copper Bass',[32,113,43,32,68,68,4,29,68,98,9,14,37,0,15,104,27,1,23,4,62,0,11,0],[48,53,55,65]],
+ ['Slow Strings',[64,69,73,96,61,83,6,76,19,40,85,95,48,67,82,106,59,71,0,0,43,20,0,19],[48,51,50,53,57,74,76]],
+ ['Glass Pluck',[64,73,55,95,50,28,2,88,77,90,31,12,38,1,46,7,47,0,48,35,73,11,0,2],[49,50,51,54,55,56,75,60]]
+].map(([name,values,on],i)=>{
+ const data={};
+ for(const [cc,p] of params)data[cc]=p.options?Number(on.includes(cc)):values[cc===37?23:cc-8]/127;
+ return {name,addr:i+1,num:address(i+1),data};
+});
+function formatted(cc,v){
+ const p=params.get(cc);
+ if(p.options)return p.options[v];
+ if(BIPOLAR.has(cc)){const n=v*10-5;return (n>.04?'+':n<-.04?'−':'')+Math.abs(n).toFixed(1)}
+ return (v*10).toFixed(1);
+}
+function different(cc){
+ return params.get(cc).options?live[cc]!==base[cc]:Math.abs(live[cc]-base[cc])>.5/127;
+}
+function draw(cc){
+ const p=params.get(cc),{el,options}=p,v=live[cc];
+ el.classList.toggle('dirty',different(cc));
+ p.valueEl.textContent=formatted(cc,v);
+ if(options){
+  el.dataset.pos=cc===60?['down','mid','up'][v]:cc===57?(v%2?'up':'down'):(v?'up':'down');
+  if(options===bool)el.setAttribute('aria-pressed',String(!!v));
+  else el.setAttribute('aria-label',p.aria+' '+options[v]);
+ }else{
+  el.style.setProperty('--angle',(300*v-150)+'deg');
+  el.style.setProperty('--ref',(300*base[cc]-150)+'deg');
+  el.setAttribute('aria-valuenow',Math.round(v*127));
+  el.setAttribute('aria-valuetext',formatted(cc,v));
+ }
+}
+function inspect(){
+ const p=params.get(selected),sw=!!p.options;
+ $('topic').textContent=p.group===p.label?p.label:p.group+' / '+p.label;
+ $('explain').textContent=p.tip;
+ $('before').textContent=formatted(selected,base[selected]);
+ $('after').textContent=formatted(selected,live[selected]);
+ $('after').classList.toggle('amber',different(selected));
+ $('knobCtl').hidden=sw;$('choices').hidden=!sw;
+ if(sw){
+  if($('choices').dataset.cc!==String(selected)){
+   const cc=selected;
+   $('choices').dataset.cc=cc;
+   $('choices').replaceChildren(...p.options.map((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>edit(cc,i);return b}));
+  }
+  [...$('choices').children].forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===live[selected]));b.disabled=!!pending});
+ }else $('range').value=Math.round(live[selected]*127);
+ $('range').disabled=$('minus').disabled=$('plus').disabled=!!pending;
+ $('undo').disabled=!different(selected)||!!pending;
+ const changed=[...params.keys()].filter(different);
+ $('changes').textContent=`変更一覧 ${changed.length}`;
+ $('changes').disabled=!changed.length;
+ if($('diff').open){
+  $('diffList').replaceChildren();
+  for(const cc of changed){
+   const q=params.get(cc),btn=document.createElement('button'),val=document.createElement('span');
+   btn.textContent=q.group===q.label?q.label:q.group+' / '+q.label;
+   val.textContent=formatted(cc,base[cc])+' → '+formatted(cc,live[cc]);
+   btn.append(val);
+   btn.onclick=()=>{$('diff').close();q.el.focus();q.el.scrollIntoView({block:'center'})};
+   $('diffList').append(btn);
+  }
+  if(!changed.length)$('diffList').textContent='変更はありません。';
+ }
+}
+function focusParam(cc){
+ params.get(selected).el.classList.remove('selected');
+ selected=cc;
+ params.get(cc).el.classList.add('selected');
+ inspect();
+}
+function update(cc,v){
+ live[cc]=v;
+ draw(cc);
+ focusParam(cc);
+}
+const stepSize=cc=>cc===57?22:cc===60?43:64;
+function edit(cc,v){
+ if(pending)return;
+ if(tx&&ready){
+  const msg=params.get(cc).options?v*stepSize(cc):Math.round(v*127);
+  try{output.send([0xb0|channel,cc,msg])}
+  catch(err){fault('CC送信に失敗しました：'+err.message);return}
+ }
+ update(cc,v);
+ if(source==='MIDI'&&!tx)status('画面上だけで変更しました。本体へは送信していません。');
+}
+function nudge(d){
+ const p=params.get(selected);
+ if(p.options)edit(selected,(live[selected]+d+p.options.length)%p.options.length);
+ else edit(selected,clamp((Math.round(live[selected]*127)+d)/127));
+}
+$('range').addEventListener('input',e=>edit(selected,Number(e.target.value)/127));
+$('minus').onclick=()=>nudge(-1);
+$('plus').onclick=()=>nudge(1);
+function status(msg,error=false){
+ $('status').textContent=msg;
+ $('status').classList.toggle('error',error);
+}
+function choose(i){
+ endDrag();
+ index=i;
+ const patch=list[i];
+ base={...patch.data};live={...base};
+ for(const cc of params.keys())draw(cc);
+ renderLED(patch.num);
+ $('patchSel').value=String(i);
+ focusParam(selected);
+}
+function load(kind,items){
+ source=kind;list=items;fine.clear();progTarget=null;entry='';
+ $('source').textContent=kind;
+ $('demo').hidden=kind==='DEMO';
+ $('patchSel').replaceChildren(...items.map((p,i)=>new Option(p.num+'  '+p.name,String(i))));
+ choose(0);
+ syncUI();
+}
+function keypad(d){
+ if(pending)return;
+ const bank=Math.floor(list[index].addr/100);
+ entry+=d;
+ clearTimeout(entryTimer);
+ if(entry.length<2){
+  renderLED('ABCD'[bank]+'-'+entry+'_');
+  entryTimer=setTimeout(()=>{entry='';renderLED(list[index].num)},2500);
+  return;
+ }
+ const addr=bank*100+Number(entry);
+ entry='';
+ gotoProgram(addr);
+}
+function gotoProgram(addr){
+ if(source==='MIDI'){
+  if(!input){renderLED(list[index].num);status('MIDI 接続中のみ本体の音色を切り替えられます。');return}
+  if(!(tx&&ready)){renderLED(list[index].num);status('本体の音色を切り替えるには「CC送信」をオンにしてください。');return}
+  progTarget=addr;
+  try{output.send([0xb0|channel,0,Math.floor(addr/100)]);output.send([0xc0|channel,addr%100])}
+  catch(err){fault('音色の切替に失敗しました：'+err.message);return}
+  renderLED(address(addr));
+  status(address(addr)+' に切り替えました。保存値を読込中…');
+  clearTimeout(pcTimer);
+  pcTimer=setTimeout(()=>{if(input)request(addr,true)},180);
+  return;
+ }
+ const i=list.findIndex(p=>p.addr===addr);
+ if(i<0){renderLED(list[index].num);status(address(addr)+' はこの一覧にありません。',true);return}
+ choose(i);
+}
+function step(d){
+ if(pending)return;
+ if(source==='MIDI')gotoProgram(((progTarget??list[index].addr)+d+400)%400);
+ else if(list.length>1)choose((index+d+list.length)%list.length);
+}
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+$('patchSel').onchange=e=>choose(Number(e.target.value));
+function turnEncoder(d){
+ encAngle+=d*15;
+ $('encoder').style.setProperty('--enc',encAngle+'deg');
+ step(d);
+}
+{
+ const enc=$('encoder');
+ let ed=null,acc=0,wheel=0;
+ enc.addEventListener('pointerdown',e=>{if(e.button!==0)return;enc.setPointerCapture(e.pointerId);enc.focus({preventScroll:true});ed={id:e.pointerId,x:e.clientX,y:e.clientY};acc=0});
+ enc.addEventListener('pointermove',e=>{
+  if(!ed||ed.id!==e.pointerId)return;
+  acc+=(e.clientX-ed.x)-(e.clientY-ed.y);ed.x=e.clientX;ed.y=e.clientY;
+  while(Math.abs(acc)>=26){const d=Math.sign(acc);acc-=d*26;turnEncoder(d)}
+ });
+ for(const t of ['pointerup','pointercancel'])enc.addEventListener(t,()=>{ed=null});
+ enc.addEventListener('wheel',e=>{e.preventDefault();wheel+=e.deltaY;if(Math.abs(wheel)>=40){turnEncoder(wheel<0?1:-1);wheel=0}},{passive:false});
+ enc.addEventListener('keydown',e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();turnEncoder(d)}});
+}
+$('undo').onclick=()=>edit(selected,base[selected]);
+$('changes').onclick=()=>{$('diff').showModal();inspect()};
+$('helpBtn').onclick=()=>$('help').showModal();
+for(const close of document.querySelectorAll('.close'))close.onclick=()=>close.closest('dialog').close();
+
+// PRO-800: seven low bytes follow a bit mask, least significant bit first.
+const header=[0xf0,0,0x20,0x32,0,1,0x24,0];
+function decode(bytes){
+ if(!header.every((v,i)=>bytes[i]===v)||bytes[8]!==0x78||bytes.at(-1)!==0xf7||
+    bytes.length<14||bytes.subarray(9,-1).some(v=>v>127))throw Error('PRO-800 の保存音色データではありません。');
+ const result=[];
+ for(let i=11;i<bytes.length-1;){
+  const bits=bytes[i++];
+  if(i===bytes.length-1)throw Error('SysEx データが途中で切れています。');
+  for(let j=0;j<7&&i<bytes.length-1;j++)result.push(bytes[i++]|(((bits>>j)&1)<<7));
+ }
+ const data=Uint8Array.from(result);
+ if(data.length<7||new DataView(data.buffer).getUint32(0,true)!==0x006116a5)throw Error('PRO-800 のデータ識別子を確認できません。');
+ return {addr:bytes[9]+128*bytes[10],data};
+}
+function parsePatch({addr,data}){
+ if(addr>=400||![109,110,111].includes(data[4]))throw Error('未対応の音色番号またはデータ形式です。');
+ if(data.length<(data[4]===111?173:150))throw Error('保存音色のデータが不足しています。');
+ const view=new DataView(data.buffer,data.byteOffset,data.byteLength);
+ const values={};
+ for(const [cc,p] of params){
+  if(!p.options)values[cc]=view.getUint16(cc===37?142:5+2*(cc-8),true)/65535;
+  else{
+   const v=cc<=57?data[cc+7]:cc===60?data[67]:cc===65?data[71]:(data[66]>>(cc-74))&1;
+   if(v>=p.options.length)throw Error(p.label+' のスイッチ値が範囲外です。');
+   values[cc]=v;
+  }
+ }
+ const name=String.fromCharCode(...data.slice(150,166)).split('\0')[0].replace(/[^\x20-\x7e]/g,'').trim();
+ return {name:name||'名称なし',addr,num:address(addr),data:values};
+}
+function parseFile(bytes){
+ const items=[];
+ for(let start=0;start<bytes.length;){
+  const end=bytes.indexOf(0xf7,start);
+  if(end<0||items.length>=400)throw Error('形式が不正か、400音色を超えています。');
+  items.push(parsePatch(decode(bytes.subarray(start,end+1))));
+  start=end+1;
+ }
+ if(!items.length)throw Error('ファイルが空です。');
+ return items;
+}
+$('openFile').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ try{
+  if(file.size>2*1024*1024)throw Error('2 MB 以下の .syx を選択してください。');
+  const items=parseFile(new Uint8Array(await file.arrayBuffer()));
+  stopMidi();load('FILE',items);
+  status(`${items.length} 音色を読み込みました。本体へは送信しません。`);
+ }catch(err){status('読込エラー：'+err.message,true)}
+};
+function setTx(enable){
+ tx=enable;
+ $('send').textContent='CC送信：'+(tx?'オン':'オフ');
+ $('send').setAttribute('aria-pressed',String(tx));
+}
+function syncUI(){
+ $('connection').textContent=input?'MIDI · CH '+(channel+1):'MIDI 接続';
+ $('connect').classList.toggle('online',!!input);
+ $('disconnect').hidden=$('refresh').hidden=$('send').hidden=!input;
+ $('send').disabled=!ready||!!pending;
+ $('refresh').disabled=!!pending;
+ $('mods').inert=$('keypad').inert=$('encoder').inert=!!pending;
+ $('prev').disabled=$('next').disabled=!!pending;
+ $('patchSel').disabled=!!pending||list.length<2;
+ inspect();
+}
+function stopMidi(keepIn=null,keepOut=null){
+ if(input){
+  input.onmidimessage=null;
+  if(input!==keepIn)input.close().catch(err=>status('入力を閉じられません：'+err.message,true));
+  if(output!==keepOut)output.close().catch(err=>status('出力を閉じられません：'+err.message,true));
+ }
+ input=output=null;
+ ready=false;pending=null;progTarget=null;
+ clearTimeout(timer);clearTimeout(pcTimer);fine.clear();setTx(false);
+ if(source==='MIDI')$('source').textContent='MIDI · 切断';
+ syncUI();
+}
+function fault(msg){
+ stopMidi();
+ if(list[index])renderLED(list[index].num);
+ status(msg+'　MIDI 接続からやり直してください。',true);
+}
+function demo(){
+ stopMidi();load('DEMO',demos);
+ status('デモ音色です（音は出ません）。音色を切り替えると、つまみとスイッチが一緒に動きます。');
+}
+$('demo').onclick=demo;
+$('disconnect').onclick=()=>{stopMidi();$('midi').close();status('切断しました。表示中の内容は画面上だけのものです。')};
+$('send').onclick=()=>{
+ if(!ready||pending)return;
+ setTx(!tx);
+ status(tx?'操作した項目とテンキー・VALUEによる音色切替だけを本体へ送ります。保存はしません。':'送信を止めました。本体の操作は引き続き表示します。');
+};
+// Request system address 510, then read the saved patch at the selected slot.
+function request(addr,keepTx=false){
+ keepTx=keepTx&&tx;
+ clearTimeout(timer);endDrag();ready=false;setTx(false);
+ pending={addr,updates:[],keepTx};
+ syncUI();
+ status(addr===510?'本体の選択番号を確認中…':address(addr)+' の保存音色を読込中…');
+ timer=setTimeout(()=>fault('本体から応答がありません。入出力とSysExの許可を確認してください。'),3500);
+ try{output.send([...header,0x77,addr&127,addr>>7,0xf7])}
+ catch(err){fault('読込要求に失敗しました：'+err.message)}
+}
+function receiveDump(bytes){
+ if(!pending||!header.every((v,i)=>bytes[i]===v)||bytes[8]!==0x78||bytes[9]+128*bytes[10]!==pending.addr)return;
+ const dump=decode(bytes);
+ if(dump.addr===510){
+  const addr=dump.data[5]+256*dump.data[6];
+  if(addr>=400)throw Error('本体を PRESET モードにしてください。');
+  const queued=pending.updates;
+  request(addr);
+  if(pending)pending.updates=queued;
+  return;
+ }
+ const patch=parsePatch(dump),queued=pending.updates,keepTx=pending.keepTx;
+ clearTimeout(timer);pending=null;
+ load('MIDI',[patch]);ready=true;setTx(keepTx);syncUI();
+ for(const [cc,v] of queued)receiveCC(cc,v);
+ status(patch.num+' の保存値を読み込みました。本体の操作を受信中・送信'+(keepTx?'オン。':'オフ。'));
+}
+const lowBytes=new Map();
+for(const [cc,p] of params){
+ if(!p.options)lowBytes.set(cc<24?cc+72:cc===37?113:cc+76,cc);
+}
+function receiveCC(cc,v){
+ if(lowBytes.has(cc)){
+  const coarse=lowBytes.get(cc);
+  if(fine.has(coarse))update(coarse,(fine.get(coarse)*128+v)/16383);
+  fine.delete(coarse);
+  return;
+ }
+ const p=params.get(cc);
+ if(!p)return;
+ if(!p.options){fine.set(cc,v);update(cc,v/127)}
+ else update(cc,Math.min(p.options.length-1,Math.floor(v/stepSize(cc))));
+}
+function receive({data}){
+ $('connect').classList.add('blink');
+ clearTimeout(blinkTimer);
+ blinkTimer=setTimeout(()=>$('connect').classList.remove('blink'),90);
+ try{
+  if(data[0]===0xf0){receiveDump(data);return}
+  if((data[0]&15)!==channel)return;
+  if((data[0]&240)===0xc0){request(510);return}
+  if((data[0]&240)!==0xb0||data.length!==3)return;
+  const [,cc,v]=data;
+  if(!params.has(cc)&&!lowBytes.has(cc))return;
+  if(pending){
+   if(pending.updates.length>=2048)throw Error('読込中のMIDIデータが多すぎます。');
+   pending.updates.push([cc,v]);
+  }else if(ready)receiveCC(cc,v);
+ }catch(err){fault('受信エラー：'+err.message)}
+}
+for(let i=0;i<16;i++)$('channel').add(new Option('CH '+(i+1),i));
+$('connect').onclick=()=>{$('error').textContent='';$('midi').showModal()};
+$('refresh').onclick=()=>request(510);
+$('ports').onclick=async()=>{
+ $('error').textContent='';$('ports').disabled=true;$('read').disabled=true;
+ try{
+  if(!navigator.requestMIDIAccess)throw Error('このブラウザは Web MIDI に対応していません。PCの Chrome／Edge か Android の Chrome で、HTTPS のページとして開いてください。');
+  access=await navigator.requestMIDIAccess({sysex:true});
+  access.onstatechange=({port})=>{
+   if((port===input||port===output)&&port.state==='disconnected')fault('機器が切断されました。');
+  };
+  for(const [id,ports] of [['input',access.inputs],['output',access.outputs]]){
+   const sel=$(id);
+   sel.replaceChildren(new Option('機器を選択',''));
+   const found=[...ports.values()].filter(port=>port.state==='connected');
+   for(const port of found)sel.add(new Option(port.name,port.id));
+   const matches=found.filter(p=>/pro[\s_-]*800/i.test(p.name));
+   if(matches.length===1)sel.value=matches[0].id;
+  }
+  $('settings').hidden=false;
+  if($('input').length<2||$('output').length<2)throw Error('入出力が見つかりません。USB接続を確認して再検出してください。');
+  $('read').disabled=false;
+ }catch(err){$('error').textContent='機器の検出に失敗：'+err.message}
+ finally{$('ports').disabled=false}
+};
+$('read').onclick=async()=>{
+ const i=access.inputs.get($('input').value),o=access.outputs.get($('output').value);
+ if(!i||!o){$('error').textContent='本体の入出力を両方選択してください。';return}
+ $('read').disabled=$('ports').disabled=true;
+ try{
+  await Promise.all([i.open(),o.open()]);
+  if(!$('midi').open)return;
+  stopMidi(i,o);input=i;output=o;channel=Number($('channel').value);
+  input.onmidimessage=receive;
+  $('midi').close();request(510);
+ }catch(err){$('error').textContent='接続に失敗：'+err.message}
+ finally{$('read').disabled=$('ports').disabled=false}
+};
+demo();
+</script>
+</html>
