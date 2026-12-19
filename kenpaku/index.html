@@ -12,8 +12,9 @@
   <meta property="og:image" content="https://horiyuto.github.io/games/assets/kenpaku.webp">
   <meta property="og:image:alt" content="雨のネオン街と鳥居を背に、青と朱の侍が刀を交えるドット絵">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2308091c' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ff3689' d='M2 2h12v2h-2v2h-2v2H7V6h2V5h1V4H2z'/%3E%3Cpath fill='%232af6ff' d='M14 14H2v-2h2v-2h2V8h3v2H7v1H6v1h8z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script type="module" src="game.js?v=4"></script>
+  <link rel="preload" href="zankyo-duel.wav" as="fetch" crossorigin>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script type="module" src="game.js?v=5"></script>
 </head>
 <body>
   <main>
@@ -57,11 +58,11 @@
     <div id="panel">
       <section id="intro" aria-label="遊び方">
         <p>左の輪に重なったら、同じ印をタップ</p>
-        <div class="example" aria-label="弾く、弾く、一拍休んで、斬る">
+        <div class="example" aria-label="弾く、弾く、斬る、一拍休み">
           <span class="target"><i class="token guard"></i></span>
           <i class="token guard"></i>
-          <i class="rest">休</i>
           <i class="token slash"></i>
+          <i class="rest">休</i>
         </div>
         <div class="keys"><span>左で弾く <kbd>F</kbd></span><span>右で斬る <kbd>J</kbd></span></div>
         <p class="lesson">体幹を崩すと金の印で必殺の一閃</p>

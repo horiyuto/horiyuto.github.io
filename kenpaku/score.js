@@ -1,46 +1,32 @@
-export const BPM = 112;
+export const BPM = 126;
 export const beat = 60 / BPM;
 export const countIn = 4;
 export const loopStart = 16;
-export const loopEnd = 96;
-export const loopBeats = loopEnd - loopStart;
 
-// BLACK CHROME の小節ごとの基音、八分音符ごとの剣戟音の音高と操作。
-export const bars = [
-  [38, 'd.d...a.', '弾.弾...斬.'],
-  [34, 'g.g...d.', '弾.弾...斬.'],
-  [36, 'a.g.fe..', '弾.弾.斬...'],
-  [33, 'e.e.a...', '弾.弾.弾...'],
+// 八分音符ごとの操作と、打点順の剣戟音のMIDIノート。冒頭4小節は一度だけ。
+const bars = [
+  ['弾.弾.斬...', [65, 68, 72]],
+  ['弾.弾.斬...', [65, 68, 73]],
+  ['弾.弾.斬.斬.', [68, 72, 75, 72]],
+  ['弾.弾.弾...', [67, 70, 75]],
 
-  [38, 'D.D.a.g.', '斬.弾...斬.'],
-  [34, 'b.a.g.d.', '弾.弾.斬...'],
-  [36, 'g.a.c.ag', '弾.弾.斬...'],
-  [33, 'e..ga...', '弾...斬...'],
-  [38, 'D.D.a.D.', '弾.弾.弾.斬.'],
-  [41, 'F.E.D.a.', '弾.弾.斬.斬.'],
-  [36, 'g.agc.a.', '弾.弾弾..斬.'],
-  [33, 'e.e.a...', '弾.弾.斬...'],
+  ['斬.弾...斬.', [65, 68, 72]],
+  ['弾.弾..斬..', [65, 68, 73]],
+  ['弾.弾弾..斬.', [68, 72, 75, 72]],
+  ['弾.弾.斬...', [67, 70, 75]],
 
-  [34, 'b...a.g.', '斬...弾.弾.'],
-  [36, 'c...D...', '斬...斬...'],
-  [34, 'F.E.D.a.', '弾.弾.弾...'],
-  [33, 'g.eea...', '弾.弾弾弾...'],
-
-  [38, 'D.D.a.g.', '斬.弾...斬.'],
-  [34, 'b.agd.g.', '弾.弾弾斬...'],
-  [36, 'g.a.c.ag', '弾.弾.斬.弾弾'],
-  [33, 'e..ga...', '斬...斬...'],
-  [38, 'D.DaD.E.', '弾.弾弾斬.弾.'],
-  [41, 'F.EDa.D.', '斬.弾弾..斬.'],
-  [36, 'c.caG.F.', '弾.弾弾斬.斬.'],
-  [33, 'E.EDa...', '弾.弾弾弾...'],
+  ['斬.弾.弾.斬.', [65, 68, 72, 77]],
+  ['弾.弾弾.斬..', [73, 68, 65, 73]],
+  ['弾.弾.斬.斬.', [68, 72, 75, 72]],
+  ['弾.弾.弾弾..', [67, 70, 75, 70]],
 ];
 
-export const pitch = { d: 62, e: 64, f: 65, g: 67, a: 69, b: 70, c: 72, D: 74, E: 76, F: 77, G: 79 };
-const chart = bars.flatMap(([, melody, moves], bar) =>
-  [...moves].flatMap((kind, i) => kind === '.' ? [] : [{
-    kind, at: bar * 4 + i / 2, key: pitch[melody[i]],
-  }])
+export const loopEnd = bars.length * 4;
+export const loopBeats = loopEnd - loopStart;
+const chart = bars.flatMap(([moves, keys], bar) =>
+  [...moves.matchAll(/[弾斬]/g)].map((move, i) => ({
+    kind: move[0], at: bar * 4 + move.index / 2, key: keys[i],
+  }))
 );
 const intro = chart.findIndex(n => n.at === loopStart);
 const length = chart.length - intro;
@@ -161,7 +147,7 @@ export class Duel {
     } else if (!this.next.special && (player.posture >= 100 || enemy.posture >= 100)) {
       const broken = player.posture >= 100;
       const at = Math.ceil((impact + 2.5) / 2) * 2;
-      this.next = { kind: broken ? '弾' : '斬', at, time: at * beat, key: 62, special: true };
+      this.next = { kind: broken ? '弾' : '斬', at, time: at * beat, key: 72, special: true };
     } else if (note) {
       this.next = noteAt(this.index);
     }

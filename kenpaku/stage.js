@@ -1,4 +1,4 @@
-import { beat } from './score.js?v=4';
+import { beat } from './score.js?v=5';
 import { box, glow, sprite, stroke } from './pixels.js';
 import { city } from './city.js';
 

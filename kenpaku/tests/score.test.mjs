@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Duel, beat, loopEnd, loopBeats, noteAt } from '../score.js';
+import { Duel, beat, noteAt } from '../score.js';
 
 test('譜面はカウントに戻らず、何周しても同じ拍に斬り返せる', () => {
   let i = 0;
   for (let cycle = 0; cycle < 5; cycle++) {
-    const at = loopEnd + cycle * loopBeats;
+    const at = 48 + cycle * 32;
     while (noteAt(i).at < at) {
       assert.ok(Number.isFinite(noteAt(i).key));
-      assert.ok(noteAt(i + 1).time - noteAt(i++).time > 0.25);
+      assert.ok(noteAt(i + 1).at - noteAt(i).at >= 0.5);
+      i++;
     }
     assert.equal(noteAt(i).kind, '斬');
-    assert.equal(noteAt(i).time, at * beat);
+    assert.ok(Math.abs(noteAt(i).time - at * 60 / 126) < 1e-8);
     assert.equal(noteAt(i + 1).time, (at + 1) * beat);
   }
 });
@@ -35,9 +36,9 @@ test('早押し・遅押し・押し間違い・空振り・見逃しを区別�
   assert.equal(duel.press('斬', -0.08), undefined);
   assert.equal(duel.press('弾', 0.08), undefined);
   assert.equal(duel.press('弾', beat + 0.1).mark, 'good');
-  assert.equal(duel.press('斬', beat * 2).mark, 'extra');
-  assert.equal(duel.press('弾', beat * 3).mark, 'miss');
-  assert.equal(duel.press('斬', beat * 3 + 0.01), undefined);
+  assert.equal(duel.press('斬', beat * 1.5).mark, 'extra');
+  assert.equal(duel.press('弾', beat * 2).mark, 'miss');
+  assert.equal(duel.press('斬', beat * 2 + 0.01), undefined);
   assert.equal(duel.advance(beat * 4 + 0.13).mark, 'miss');
   assert.equal(duel.index, 4);
   assert.equal(duel.combo, 0);

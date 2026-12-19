@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { launch, serve, sleep } from '../../minesweeper/tests/cdp.mjs';
-import { beat, countIn, Duel, loopStart, loopEnd, loopBeats, noteAt } from '../score.js';
+import { beat, Duel, loopStart, loopEnd, loopBeats, noteAt } from '../score.js';
 
 const server = await serve(path.resolve(import.meta.dirname, '../..'));
 const browser = await launch();
@@ -81,7 +81,7 @@ try {
       start.call(this, at, offset);
       if (this.buffer.duration > 10) {
         const latency = this.context.baseLatency + (this.context.outputLatency || 0);
-        const position = offset ? tracks.at(-1).stoppedAt : -${countIn * beat};
+        const position = offset ? tracks.at(-1).stoppedAt : 0;
         tracks.push({ node:this, at, offset, position, latency, ended:false });
         const track = tracks.at(-1);
         this.onended = () => track.ended = true;
@@ -127,29 +127,25 @@ try {
   await tap('#start');
   await page.waitFor('tracks.length === 1 && !document.querySelector("#play").hidden', 8000);
   assert.equal(await page.eval('tracks[0].node.context.state'), 'running');
-  assert.ok(await page.eval(`tracks[0].node.loop &&
-    Math.abs(tracks[0].node.loopStart - ${(loopStart + countIn) * beat}) < 0.0001 &&
-    Math.abs(tracks[0].node.loopEnd - ${(loopEnd + countIn) * beat}) < 0.0001`));
-  // Use the browser-decoded track, including any encoder padding.
-  for (const downbeat of [16, 64, 96]) {
-    const [silence, attack] = await page.eval(`(() => {
-      const track = tracks[0].node.buffer;
-      const audio = track.getChannelData(0);
-      const at = Math.round(${(downbeat + countIn) * beat} * track.sampleRate);
-      const peak = (from, to) => audio.subarray(at + from * track.sampleRate, at + to * track.sampleRate)
-        .reduce((v, x) => Math.max(v, Math.abs(x)), 0);
-      const offset = ${downbeat === loopEnd ? -loopBeats * beat : 0};
-      return [peak(-0.32, -0.03), peak(offset, offset + 0.015)];
-    })()`);
-    assert.ok(silence < 0.001 && attack > 0.48, `drop ${downbeat}: ${silence} → ${attack}`);
-  }
+  assert.ok(await page.eval(`(() => {
+    const {node, offset} = tracks[0];
+    const audio = node.buffer.getChannelData(0);
+    const rate = node.buffer.sampleRate;
+    const attack = t => audio.subarray(Math.round(t * rate), Math.round((t + 0.08) * rate))
+      .some(x => Math.abs(x) > 0.45);
+    return node.loop && offset === 0 && node.buffer.numberOfChannels === 2 &&
+      Math.abs(node.loopStart - ${loopStart * beat}) < 0.0001 &&
+      Math.abs(node.loopEnd - ${loopEnd * beat}) < 0.0001 &&
+      node.loopEnd === node.buffer.duration && attack(0) && attack(node.loopStart);
+  })()`));
   await waitForBeat(-2.8 * beat);
   assert.ok(await notePosition('弾') > 0.7);
   await waitForBeat(-0.5 * beat);
   assert.ok(await notePosition('弾') < 0.32);
   const keys = { 弾: await center('.pads .guard'), 斬: await center('.pads .slash') };
-  // Win, deliberately drop the second round, then fight through the music loop in the third.
+  // Win, drop the second round through the first wrap, then strike on the second wrap.
   const duel = new Duel();
+  const secondWrap = loopEnd + loopBeats;
   while (!duel.over) {
     if (duel.roundEnd) {
       await page.waitFor(`document.querySelector('#roundScore').textContent === '${duel.wins} : ${duel.losses}'`, 2000);
@@ -158,12 +154,17 @@ try {
       assert.deepEqual(await page.eval(`Array.from(document.querySelectorAll('.status b'), b => b.textContent)`), ['100','100']);
       if (duel.round === 2) {
         while (!duel.roundEnd) duel.advance(duel.next.time + 0.14);
+        await waitForBeat((loopEnd - 0.8) * beat);
+        assert.ok(await notePosition('斬') < 0.4);
+        await page.waitFor(`document.querySelector('#rail .guard.special:not([hidden])') &&
+          document.querySelector('.pads .guard.charged') && document.querySelector('#player .stance i').style.width === '100%'`);
+        await capture('danger');
         await page.waitFor(`document.querySelector('#roundScore').textContent === '1 : 1'`, 24000);
         continue;
       }
     }
     const note = duel.next;
-    if (note.at === 4 || note.at === loopEnd + 3) {
+    if (note.at === 4 || note.at === secondWrap + 3) {
       const afterLoop = note.at > loopEnd;
       await tap('#pause');
       await page.waitFor('tracks.at(-1).ended && document.querySelector("dialog").open');
@@ -181,11 +182,11 @@ try {
       await tap('#resume');
       await page.waitFor(`tracks.length === ${afterLoop ? 3 : 2}`);
       const offset = await page.eval('tracks.at(-1).offset');
-      const expected = before + (countIn - (afterLoop ? loopBeats : 0)) * beat;
+      const expected = before - (afterLoop ? 2 * loopBeats * beat : 0);
       assert.ok(Math.abs(offset - expected) < 0.02, `resume ${offset} vs ${expected}`);
       assert.ok(await notePosition(note.kind) < 0.7);
     }
-    if (note.at === 3 || note.special || note.at === loopEnd) {
+    if (note.at === 2 || note.special || note.at === secondWrap) {
       await waitForBeat(note.time - beat);
       assert.ok(await notePosition(note.kind) < 0.45);
       if (note.special) {
@@ -204,7 +205,7 @@ try {
       assert.equal(await page.eval(`document.querySelector('#enemy b').textContent`), String(duel.enemy.hp));
       await capture('strike');
     }
-    if (note.at === loopEnd) assert.ok(await page.eval('tracks.length === 2 && !tracks[1].ended'));
+    if (note.at === secondWrap) assert.ok(await page.eval('tracks.length === 2 && !tracks[1].ended'));
   }
   await page.waitFor('!document.querySelector("#result").hidden', 4000);
   const result = await page.eval('document.querySelector("#result").innerText');

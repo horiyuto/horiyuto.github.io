@@ -1,4 +1,4 @@
-import { beat, countIn, loopStart, loopEnd, loopBeats } from './score.js?v=4';
+import { beat, countIn, loopStart, loopEnd, loopBeats } from './score.js?v=5';
 
 const rate = 32000;
 const tau = Math.PI * 2;
@@ -45,10 +45,13 @@ export class Music {
   }
 
   async loadTrack(signal) {
-    const response = await fetch(new URL('./black-chrome.mp3', import.meta.url), { signal });
+    const response = await fetch(new URL('./zankyo-duel.wav', import.meta.url), { signal });
     if (!response.ok) throw new Error(`BGM: HTTP ${response.status}`);
     const track = await this.ctx.decodeAudioData(await response.arrayBuffer());
-    if (track.duration < (loopEnd + countIn) * beat) throw new Error('BGMがループ終端より短くなっています');
+    // Decoding at the device rate can round the last frame up or down.
+    if (Math.abs(track.length - loopEnd * beat * track.sampleRate) > 1) {
+      throw new Error('BGMの長さと譜面が一致していません');
+    }
     return track;
   }
 
@@ -73,20 +76,34 @@ export class Music {
     this.stop();
     const ctx = this.ctx;
     this.bus = ctx.createGain();
-    this.bus.gain.value = 0.65;
+    this.bus.gain.value = 0.6;
     this.bus.connect(ctx.destination);
     this.song = ctx.createBufferSource();
     this.song.buffer = this.track;
     this.song.loop = true;
-    this.song.loopStart = (loopStart + countIn) * beat;
-    this.song.loopEnd = (loopEnd + countIn) * beat;
+    this.song.loopStart = loopStart * beat;
+    this.song.loopEnd = this.track.duration;
     this.song.connect(this.bus);
     const start = ctx.currentTime + lead;
     this.origin = start - from;
     this.latency = (Number.isFinite(ctx.baseLatency) ? ctx.baseLatency : 0)
       + (Number.isFinite(ctx.outputLatency) ? ctx.outputLatency : 0);
     const offset = from < loopEnd * beat ? from : loopStart * beat + (from - loopEnd * beat) % (loopBeats * beat);
-    this.song.start(start, Math.max(0, offset + countIn * beat));
+    // The WAV starts on beat zero. Only play count-in beats that haven't passed yet.
+    for (let i = countIn; i > 0 && from < 0; i--) {
+      if (-i * beat < from) continue;
+      const at = this.origin - i * beat;
+      const click = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      click.frequency.setValueAtTime(i === 1 ? 1400 : 1050, at);
+      click.frequency.exponentialRampToValueAtTime(530, at + 0.045);
+      envelope.gain.setValueAtTime(0.36, at);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, at + 0.085);
+      click.connect(envelope).connect(this.bus);
+      click.start(at);
+      click.stop(at + 0.085);
+    }
+    this.song.start(Math.max(start, this.origin), Math.max(0, offset));
   }
 
   get time() { return this.ctx.currentTime - this.origin - this.latency - this.delay; }

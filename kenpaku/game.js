@@ -1,6 +1,6 @@
-import { beat, countIn, Duel } from './score.js?v=4';
-import { Music } from './music.js?v=4';
-import { Stage } from './stage.js?v=4';
+import { beat, countIn, Duel } from './score.js?v=5';
+import { Music } from './music.js?v=5';
+import { Stage } from './stage.js?v=5';
 import { logo } from './logo.js';
 
 const $ = selector => document.querySelector(selector);
@@ -87,7 +87,7 @@ function feedback(time, countdown) {
     hint = duel.over ? '勝負あり' : '次の勝負へ';
   } else if (time < duel.startAt * beat - 0.12) {
     label = String(Math.min(countIn, Math.ceil(duel.startAt - time / beat)));
-    hint = duel.round === 1 ? '弾く、弾く、一拍休んで、斬る' : `第${duel.round}戦　構え`;
+    hint = duel.round === 1 ? '弾く、弾く、斬る、一拍休み' : `第${duel.round}戦　構え`;
   } else {
     if (last && time - last.time < (last.note?.special ? 0.8 : 0.42)) {
       const early = last.note && last.time < last.note.time;
