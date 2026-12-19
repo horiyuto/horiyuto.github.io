@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
   <title>horiyuto/work</title>
   <meta name="description" content="horiyutoが作ったゲーム、音楽ツール、学習サイトのまとめ。どれもブラウザですぐ見られます。">
   <meta property="og:title" content="horiyuto/work">
@@ -13,21 +14,20 @@
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWklEQVR42mNkwAP+3w77D2Mzqq5ixKaGiYFCQDsDkJ2PjU81FzDiMnngw0DT7i1WNoYBuOKXKP+rrmJkgjFINQimnpFQ9OHTPAhTIrFpAlkdCzH+JNoCclwAAMoiKSRR440NAAAAAElFTkSuQmCC">
   <style>
+    :root { color-scheme: dark }
     body {
       max-width: 46rem;
       margin: 0 auto;
       padding: 0 1.25rem 3rem;
+      background: #0d1117;
+      color: #f0f6fc;
       font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
       line-height: 1.75;
-    }
-    @media (prefers-color-scheme: dark) {
-      body { background: #0d1117; color: #f0f6fc }
-      a { color: #4493f8 }
     }
     nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding: 1.25rem 0; font-size: .9375rem }
     nav a { color: inherit; padding: .4rem 0; text-decoration: none }
     nav a:hover { text-decoration: underline }
-    a { text-underline-offset: .2em }
+    a { color: #4493f8; text-underline-offset: .2em }
     h1, h2, p, ul { margin: 0 }
     .intro { padding: clamp(2rem, 5vw, 3rem) 0; border-block: 1px solid #d97732 }
     h1 { font-size: clamp(1.5rem, 6.6vw, 2.25rem); line-height: 1.4; margin-bottom: .75rem }
