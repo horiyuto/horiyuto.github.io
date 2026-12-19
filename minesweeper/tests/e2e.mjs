@@ -107,6 +107,52 @@ const effects = (page) => page.eval(`(() => {
   };
 })()`);
 const lastSound = async (page) => (await effects(page)).sounds.at(-1);
+
+// Runs before the page: notes every long buffer source (the BGM) and taps what goes to the speakers.
+const AUDIO_PROBE = `(() => {
+  const probe = { started: [], tap: null };
+  window.__bgm = probe;
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    if (this.buffer && this.buffer.duration > 30) {
+      const record = { node: this, ended: false };
+      this.addEventListener('ended', () => { record.ended = true; });
+      probe.started.push(record);
+    }
+    return start.apply(this, args);
+  };
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (target, ...rest) {
+    const out = connect.call(this, target, ...rest);
+    if (target instanceof AudioDestinationNode) {
+      if (!probe.tap) {
+        probe.tap = this.context.createAnalyser();
+        probe.tap.fftSize = 2048;
+      }
+      connect.call(this, probe.tap);
+    }
+    return out;
+  };
+})()`;
+const bgm = (page) => page.eval(`(() => {
+  const live = window.__bgm.started.filter((s) => !s.ended);
+  return Object.assign(MinesSound.music, {
+    started: window.__bgm.started.length,
+    live: live.length,
+    loops: live.map((s) => [s.node.loop, s.node.loopStart, s.node.loopEnd]),
+  });
+})()`);
+// Output level (dBFS RMS) over about 0.2 s.
+const level = (page) => page.eval(`new Promise((resolve) => {
+  const tap = window.__bgm.tap;
+  const block = new Float32Array(tap.fftSize);
+  let sum = 0, count = 0, reads = 0;
+  const timer = setInterval(() => {
+    tap.getFloatTimeDomainData(block);
+    for (const v of block) { sum += v * v; count++; }
+    if (++reads === 5) { clearInterval(timer); resolve(10 * Math.log10(sum / count + 1e-12)); }
+  }, 40);
+})`);
 const waveOf = (indexes, origin, width) => ({
   drawing: true, origin, count: indexes.length, span: Math.max(...Fx.waveDelays(indexes, origin, width)),
 });
@@ -348,6 +394,149 @@ try {
     assert.match(await page.eval(`document.querySelector('#sound-error').textContent`), /Web Audio に対応していません/);
     assert.equal(page.errors.length, 1);
     assert.match(page.errors[0], /音を鳴らせませんでした/);
+  });
+
+  await scenario('BGM on a phone: the first tap starts it, the loop has no seam, and it never plays twice', async () => {
+    const seed = 21;
+    const page = await browser.newPage();
+    await page.emulate({ width: 390, height: 844, mobile: true, touch: true, dpr: 3 });
+    await page.beforeLoad(AUDIO_PROBE);
+    await page.goto(`${server.origin}/minesweeper/?seed=${seed}`);
+    await page.waitFor(`document.querySelectorAll('#board .cell').length > 0`);
+    let m = await bgm(page);
+    assert.equal(m.started, 0, 'nothing plays before the first tap');
+    assert.equal(m.state, 'loading', 'the file is already on its way');
+
+    await tapCell(page, 40);
+    await page.waitFor(`MinesSound.music.state === 'playing'`, 10000);
+    m = await bgm(page);
+    assert.equal(m.live, 1);
+    assert.equal(m.sources, 1);
+    assert.deepEqual(m.loops, [[true, m.loopStart, m.loopEnd]], 'one looping source');
+    assert.ok(Math.abs(m.loopStart - 16) < 1e-3 && Math.abs(m.loopEnd - 304 / 3) < 1e-3, `loop ${m.loopStart}-${m.loopEnd}`);
+    assert.ok(m.duration >= m.loopEnd, `file ${m.duration}s`);
+    await sleep(700);
+    const heard = await level(page);
+    assert.ok(heard > -45, `the music reaches the output: ${heard.toFixed(1)} dBFS`);
+    const seam = await page.eval(`(() => {
+      const node = window.__bgm.started[0].node;
+      const b = node.buffer;
+      const s = Math.round(node.loopStart * b.sampleRate);
+      const e = Math.round(node.loopEnd * b.sampleRate);
+      const n = Math.round(0.5 * b.sampleRate);
+      let splice = 0, music = 0;
+      for (let ch = 0; ch < b.numberOfChannels; ch++) {
+        const d = b.getChannelData(ch);
+        // What is played around the jump: ..., d[e - 1], d[s], ...
+        const x = [...d.subarray(e - n, e), ...d.subarray(s, s + n)];
+        for (let i = 1; i < x.length - 1; i++) {
+          const bend = Math.abs(x[i + 1] - 2 * x[i] + x[i - 1]);
+          if (Math.abs(i - n) <= 2) splice = Math.max(splice, bend);
+          else music = Math.max(music, bend);
+        }
+      }
+      return { splice, music };
+    })()`);
+    assert.ok(seam.splice < seam.music * 0.5, `the jump is smoother than the music around it: ${JSON.stringify(seam)}`);
+
+    // Losing, the big effect and "もういちど" leave the same music running.
+    const sim = replay('easy', seed, 40);
+    const mine = [...sim.mine.keys()].find((i) => sim.mine[i]);
+    await tapCell(page, mine);
+    assert.equal((await state(page)).mood, 'lose');
+    await tapEl(page, '#again');
+    m = await bgm(page);
+    assert.deepEqual([m.started, m.live], [1, 1], 'a new game does not start the music again');
+    const before = m.position;
+    assert.ok(before > 0.7);
+
+    await tapEl(page, '#sound-toggle');
+    await sleep(500);
+    m = await bgm(page);
+    assert.deepEqual([m.state, m.live], ['stopped', 0], 'the speaker silences the music too');
+    await tapEl(page, '#sound-toggle');
+    await page.waitFor(`MinesSound.music.state === 'playing'`);
+    m = await bgm(page);
+    assert.deepEqual([m.started, m.live], [2, 1]);
+    assert.ok(m.position >= before && m.position < before + 3, `it carries on from ${before} (${m.position})`);
+
+    // Leaving the page pauses it in place; coming back continues the same source.
+    const setHidden = (hidden) => page.eval(`(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${hidden} });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => '${hidden ? 'hidden' : 'visible'}' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    })()`);
+    await setHidden(true);
+    await page.waitFor(`MinesSound.state === 'suspended'`);
+    const paused = (await bgm(page)).position;
+    await sleep(400);
+    m = await bgm(page);
+    assert.ok(Math.abs(m.position - paused) < 0.05, 'paused while away');
+    await setHidden(false);
+    await page.waitFor(`MinesSound.state === 'running'`);
+    await sleep(400);
+    m = await bgm(page);
+    assert.deepEqual([m.started, m.live], [2, 1], 'back: still one source');
+    assert.ok(m.position > paused);
+
+    await tapEl(page, '#open-settings');
+    await tapEl(page, '#opt-music');
+    await sleep(500);
+    m = await bgm(page);
+    assert.equal(m.live, 0, 'BGM off in the settings');
+    assert.ok(await page.eval(`document.querySelector('#opt-music-volume').disabled`));
+    assert.equal(await page.eval(`JSON.parse(localStorage.getItem('horiyuto-minesweeper')).music`), false);
+    await tapEl(page, '#opt-music');
+    await page.waitFor(`MinesSound.music.state === 'playing'`);
+    await page.eval(`(() => {
+      const range = document.querySelector('#opt-music-volume');
+      range.value = '30';
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+      range.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    const saved = await page.eval(`JSON.parse(localStorage.getItem('horiyuto-minesweeper'))`);
+    assert.deepEqual([saved.music, saved.musicVolume, saved.sound], [true, 30, true]);
+    assert.equal(await page.eval(`document.querySelector('#music-volume-value').textContent`), '30%');
+    assert.equal((await bgm(page)).live, 1);
+    await page.screenshot(path.join(artifacts, 'settings-music.png'));
+    await tapEl(page, '#opt-music');
+    await tapEl(page, '#settings .actions button');
+    noErrors(page);
+
+    // With the BGM off, a fresh visit does not even download it.
+    await page.goto(`${server.origin}/minesweeper/?seed=${seed}`);
+    await page.waitFor(`document.querySelectorAll('#board .cell').length > 0`);
+    await tapCell(page, 40);
+    await page.waitFor(`MinesSound.state === 'running'`);
+    await sleep(300);
+    m = await bgm(page);
+    assert.deepEqual([m.started, m.state], [0, 'idle']);
+    assert.equal(await page.eval(`performance.getEntriesByType('resource').some((e) => e.name.includes('bgm.mp3'))`), false);
+    noErrors(page);
+  });
+
+  await scenario('BGM missing: the game, its effects and the settings still work', async () => {
+    const seed = 21;
+    const page = await browser.newPage();
+    await page.emulate({ width: 375, height: 667, mobile: true, touch: true, dpr: 2 });
+    await page.beforeLoad(`(() => {
+      const real = window.fetch;
+      window.fetch = (url, ...rest) => String(url).includes('bgm.mp3') ? Promise.reject(new TypeError('Failed to fetch')) : real(url, ...rest);
+    })()`);
+    await page.goto(`${server.origin}/minesweeper/?seed=${seed}`);
+    await page.waitFor(`document.querySelectorAll('#board .cell').length > 0`);
+    await tapCell(page, 40);
+    await page.waitFor(`MinesSound.music.state === 'error'`);
+    await page.waitFor(`MinesSound.state === 'running'`);
+    const s = await state(page);
+    assert.equal(s.open.length, replay('easy', seed, 40).opened, 'digging works');
+    assert.deepEqual((await effects(page)).sounds, ['cascade'], 'effects still play');
+    assert.equal(await page.eval(`document.querySelector('#sound-toggle').dataset.problem`), 'false');
+    assert.doesNotMatch(s.message, /BGM/, 'the board message stays about the game');
+    await tapEl(page, '#open-settings');
+    assert.match(await page.eval(`document.querySelector('#music-error').textContent`), /BGM を読みこめませんでした.*BGM なしで遊べます/);
+    assert.equal(page.errors.length, 1);
+    assert.match(page.errors[0], /BGM/);
   });
 
   await scenario('Reduced motion: no waves, shakes or confetti, but sounds and results stay', async () => {

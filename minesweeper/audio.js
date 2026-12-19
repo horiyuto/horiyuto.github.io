@@ -1,4 +1,4 @@
-// Sound effects for ほりほりスイーパー, synthesised with Web Audio (no audio files).
+// Sound for ほりほりスイーパー: effects synthesised with Web Audio, and a looping BGM (bgm.mp3).
 (function (root) {
   'use strict';
 
@@ -6,6 +6,13 @@
   const PENTA = [0, 2, 4, 7, 9];
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
   const note = (step) => 72 + PENTA[step % 5] + 12 * Math.floor(step / 5);
+  // 「くさむらの昼さがり」, made by tools/make_bgm.py. 90 BPM, a bar is 8/3 s. The 4-bar intro plays
+  // once; bars 6-38 of the file hold the same audio as the bars 32 later, so the loop jumps from
+  // loopEnd back to loopStart. The last 0.1 s before loopEnd is blended into what precedes
+  // loopStart, which hides the MP3 noise that differs between the two passes.
+  const BGM = { url: 'bgm.mp3', loopStart: 6 * 8 / 3, loopEnd: 38 * 8 / 3, crossfade: 0.1 };
+  // Big effects get room: the music dips under them and comes back.
+  const DUCK = { boom: 0.3, win: 0.4 };
 
   let ctx = null;
   let master = null;
@@ -16,6 +23,24 @@
   let onProblem = null;
   const voices = new Set();
   const recent = [];
+
+  const music = {
+    on: true,
+    volume: 0.6,
+    data: null,          // Promise of the file's bytes, fetched once
+    decoding: null,      // Promise of the prepared AudioBuffer
+    buffer: null,
+    bus: null,           // volume
+    duck: null,          // dips under big effects
+    source: null,        // the one playing source
+    fade: null,          // that source's own fade in / out
+    startedAt: 0,        // context time at which the source was at position 0
+    offset: 0,           // where to continue after it was stopped
+    loop: null,          // loop points in the decoded buffer
+    playing: new Set(),  // sources started and not yet ended (only a fading one may overlap)
+    problem: '',
+    onProblem: null,
+  };
 
   function report(error) {
     const text = error && error.message ? error.message : String(error);
@@ -44,13 +69,158 @@
         noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
         const data = noiseBuf.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        music.bus = ctx.createGain();
+        music.bus.gain.value = music.volume;
+        music.duck = ctx.createGain();
+        music.bus.connect(music.duck);
+        music.duck.connect(ctx.destination);
       } catch (error) {
         ctx = null;
+        music.bus = null;
+        music.duck = null;
         report(error);
         return;
       }
     }
     if (ctx.state !== 'running') ctx.resume().then(() => { problem = ''; }, report);
+    syncMusic();
+  }
+
+  // ---- music ----
+
+  function musicFailed(error) {
+    const text = error && error.message ? error.message : String(error || 'BGM を読みこめませんでした');
+    if (music.problem === text) return;
+    music.problem = text;
+    console.warn('ほりほりスイーパー: BGM を流せませんでした（ゲームはそのまま遊べます）', error);
+    if (music.onProblem) music.onProblem(text);
+  }
+
+  // Fetching starts as soon as the BGM is wanted, so it is usually ready by the first tap.
+  // The game never waits for it; without it, only the music is missing.
+  function fetchMusic() {
+    if (music.data || !(root.AudioContext || root.webkitAudioContext) || typeof fetch !== 'function') return;
+    music.data = fetch(BGM.url).then((response) => {
+      if (!response.ok) throw new Error(`BGM を読みこめませんでした（HTTP ${response.status}）`);
+      return response.arrayBuffer();
+    }, (error) => {
+      throw new Error(`BGM を読みこめませんでした（${error && error.message ? error.message : error}）`);
+    });
+    music.data.catch(() => {});
+  }
+
+  function decode(bytes) {
+    return new Promise((resolve, reject) => {
+      // Older Safari only has the callback form and may fail with null.
+      const fail = (error) => reject(new Error(`BGM を再生できませんでした（${error && error.message ? error.message : 'この形式に対応していません'}）`));
+      const done = ctx.decodeAudioData(bytes, resolve, fail);
+      if (done && typeof done.then === 'function') done.then(resolve, fail);
+    });
+  }
+
+  // Blends the last moments before loopEnd into what precedes loopStart (the same music), so the
+  // sample before the jump is the one that naturally comes before loopStart.
+  function prepareLoop(buffer) {
+    const rate = buffer.sampleRate;
+    const start = Math.round(BGM.loopStart * rate);
+    const end = Math.round(BGM.loopEnd * rate);
+    const fade = Math.round(BGM.crossfade * rate);
+    if (buffer.length < end) throw new Error('BGM のファイルが途中で切れています');
+    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+      const data = buffer.getChannelData(ch);
+      for (let i = 0; i < fade; i++) {
+        const w = (i + 1) / fade;
+        data[end - fade + i] += (data[start - fade + i] - data[end - fade + i]) * w;
+      }
+    }
+    music.loop = { start: start / rate, end: end / rate };
+  }
+
+  function prepareMusic() {
+    if (music.decoding) return;
+    fetchMusic();
+    if (!music.data) return;
+    music.decoding = music.data.then(decode).then((buffer) => {
+      prepareLoop(buffer);
+      music.buffer = buffer;
+      syncMusic();
+    }).catch(musicFailed);
+  }
+
+  function musicPosition() {
+    if (!music.source) return music.offset;
+    const { start, end } = music.loop;
+    const at = ctx.currentTime - music.startedAt;
+    return at < end ? Math.max(0, at) : start + ((at - start) % (end - start));
+  }
+
+  function startMusic() {
+    const now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    const fade = ctx.createGain();
+    source.buffer = music.buffer;
+    source.loop = true;
+    source.loopStart = music.loop.start;
+    source.loopEnd = music.loop.end;
+    // The intro starts softly by itself; picking up in the middle eases in.
+    if (music.offset > 0) {
+      fade.gain.setValueAtTime(0.0001, now);
+      fade.gain.exponentialRampToValueAtTime(1, now + 0.6);
+    }
+    source.connect(fade);
+    fade.connect(music.bus);
+    source.onended = () => {
+      music.playing.delete(source);
+      fade.disconnect();
+    };
+    source.start(now, music.offset);
+    music.playing.add(source);
+    music.source = source;
+    music.fade = fade;
+    music.startedAt = now - music.offset;
+  }
+
+  // Fades out and remembers the place, so turning the music back on continues from there.
+  function stopMusic() {
+    const now = ctx.currentTime;
+    const gain = music.fade.gain;
+    music.offset = musicPosition();
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(Math.max(gain.value, 0.0001), now);
+    gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+    music.source.stop(now + 0.3);
+    music.source = null;
+    music.fade = null;
+  }
+
+  // The one place that starts or stops the music, so it can never play twice.
+  function syncMusic() {
+    const want = enabled && music.on && ctx !== null;
+    if (want && !music.buffer) prepareMusic();
+    if (want && music.buffer && !music.source) startMusic();
+    else if (!want && music.source) stopMusic();
+  }
+
+  // After a failure, turning the music (or all sound) back on tries once more.
+  function retryMusic() {
+    if (!music.problem) return;
+    music.problem = '';
+    music.data = null;
+    music.decoding = null;
+    if (music.onProblem) music.onProblem('');
+  }
+
+  function duck(depth) {
+    if (!music.duck) return;
+    const gain = music.duck.gain;
+    const now = ctx.currentTime;
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+    else {
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(gain.value, now);
+    }
+    gain.setTargetAtTime(depth, now, 0.04);
+    gain.setTargetAtTime(1, now + 1.6, 0.5);
   }
 
   function track(source, at, until) {
@@ -165,6 +335,7 @@
     if (voices.size > MAX_VOICES) return false;
     try {
       RECIPES[name](ctx.currentTime + 0.01, arg || 0);
+      if (DUCK[name]) duck(DUCK[name]);
     } catch (error) {
       report(error);
       return false;
@@ -199,13 +370,42 @@
     setEnabled(on) {
       enabled = Boolean(on);
       if (!enabled) silence();
+      else if (music.on) retryMusic();
+      if (ctx) syncMusic();
     },
     setVolume(value) {
       volume = Math.max(0, Math.min(1, value));
       if (master) master.gain.setTargetAtTime(Math.max(volume, 0.0001), ctx.currentTime, 0.02);
     },
+    // BGM on/off and volume; the speaker (setEnabled) silences it too.
+    setMusic(on) {
+      music.on = Boolean(on);
+      if (music.on && enabled) retryMusic();
+      if (ctx) syncMusic();
+    },
+    setMusicVolume(value) {
+      music.volume = Math.max(0, Math.min(1, value));
+      if (music.bus) music.bus.gain.setTargetAtTime(music.volume, ctx.currentTime, 0.05);
+    },
+    // Starts downloading the BGM before the first tap.
+    preloadMusic() {
+      if (enabled && music.on) fetchMusic();
+    },
     onProblem(fn) { onProblem = fn; },
+    onMusicProblem(fn) { music.onProblem = fn; },
     get state() { return problem ? 'error' : ctx ? ctx.state : 'waiting'; },
     get problem() { return problem; },
+    get music() {
+      const loop = music.loop || { start: BGM.loopStart, end: BGM.loopEnd };
+      return {
+        state: music.problem ? 'error' : music.source ? 'playing' : music.buffer ? 'stopped' : music.data ? 'loading' : 'idle',
+        sources: music.playing.size,
+        position: ctx ? musicPosition() : 0,
+        loopStart: loop.start,
+        loopEnd: loop.end,
+        duration: music.buffer ? music.buffer.duration : 0,
+        problem: music.problem,
+      };
+    },
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

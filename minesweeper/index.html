@@ -221,7 +221,7 @@
     <header class="top">
       <a class="back" href="../games/" aria-label="ゲーム一覧にもどる">‹ <span class="wide">ゲーム</span>一覧</a>
       <h1><i class="spr" style="--spr:var(--s-faceIdle)"></i><span>ほりほり<wbr>スイーパー</span></h1>
-      <button type="button" class="ghost sound" id="sound-toggle" aria-pressed="true" aria-label="効果音" title="効果音のオン・オフ"></button>
+      <button type="button" class="ghost sound" id="sound-toggle" aria-pressed="true" aria-label="音（効果音とBGM）" title="音（効果音・BGM）のオン・オフ"></button>
       <button type="button" class="ghost" id="open-settings" aria-haspopup="dialog">せってい</button>
     </header>
 
@@ -299,11 +299,16 @@
       </fieldset>
       <fieldset>
         <legend>音</legend>
-        <label class="check"><input type="checkbox" id="opt-sound">効果音を鳴らす</label>
-        <label class="field"><span>音量 <output id="volume-value"></output></span>
+        <label class="check"><input type="checkbox" id="opt-sound">音を鳴らす（効果音・BGM）</label>
+        <label class="field"><span>効果音の音量 <output id="volume-value"></output></span>
           <input type="range" id="opt-volume" min="0" max="100" step="10">
         </label>
         <p class="error" id="sound-error" aria-live="polite"></p>
+        <label class="check"><input type="checkbox" id="opt-music">BGM を流す（「くさむらの昼さがり」）</label>
+        <label class="field"><span>BGM の音量 <output id="music-volume-value"></output></span>
+          <input type="range" id="opt-music-volume" min="0" max="100" step="10">
+        </label>
+        <p class="error" id="music-error" aria-live="polite"></p>
       </fieldset>
       <fieldset>
         <legend>あそびかた</legend>
@@ -313,7 +318,7 @@
           <li>ボムだと思うマスには旗を。スマホは長押しか「はた」に切りかえてタップ、PCは右クリック。</li>
           <li>旗の数が数字と同じになったら、数字をタップ（PCはクリック・中クリック）でまわりをまとめてほれます。</li>
           <li>キーボード：矢印キーで移動、Enter・スペースでほる、F で旗。</li>
-          <li>効果音は右上のスピーカーでオン・オフできます。音量はここで変えられます。</li>
+          <li>効果音とBGMは右上のスピーカーでまとめてオン・オフできます。BGMだけ止める・音量を変えるのはここで。</li>
         </ul>
       </fieldset>
       <div class="actions"><button class="primary" value="close">とじる</button></div>

@@ -29,6 +29,8 @@
     cellSize: 'normal',
     sound: true,
     volume: 70,
+    music: true,
+    musicVolume: 60,
     best: {},
   };
 
@@ -61,6 +63,10 @@
     volume: $('#opt-volume'),
     volumeValue: $('#volume-value'),
     soundError: $('#sound-error'),
+    music: $('#opt-music'),
+    musicVolume: $('#opt-music-volume'),
+    musicVolumeValue: $('#music-volume-value'),
+    musicError: $('#music-error'),
   };
 
   const coarse = window.matchMedia('(pointer: coarse)');
@@ -105,6 +111,9 @@
     out.chord = out.chord !== false;
     out.sound = out.sound !== false;
     out.volume = Number.isFinite(out.volume) ? Math.max(0, Math.min(100, Math.round(out.volume))) : DEFAULTS.volume;
+    out.music = out.music !== false;
+    out.musicVolume = Number.isFinite(out.musicVolume)
+      ? Math.max(0, Math.min(100, Math.round(out.musicVolume))) : DEFAULTS.musicVolume;
     const best = {};
     for (const key of Object.keys(E.LEVELS)) {
       const ms = out.best && out.best[key];
@@ -350,12 +359,19 @@
     el.soundToggle.dataset.problem = String(Boolean(Sound.problem));
     el.soundToggle.title = Sound.problem
       ? `効果音：鳴らせません（${Sound.problem}）`
-      : prefs.sound ? '効果音：オン（押すとオフ）' : '効果音：オフ（押すとオン）';
+      : prefs.sound ? '音（効果音・BGM）：オン（押すとオフ）' : '音（効果音・BGM）：オフ（押すとオン）';
     el.sound.checked = prefs.sound;
     el.volume.value = String(prefs.volume);
     el.volume.disabled = !prefs.sound;
     el.volumeValue.textContent = `${prefs.volume}%`;
     el.soundError.textContent = Sound.problem ? `音を鳴らせませんでした：${Sound.problem}` : '';
+    el.music.checked = prefs.music;
+    el.music.disabled = !prefs.sound;
+    el.musicVolume.value = String(prefs.musicVolume);
+    el.musicVolume.disabled = !prefs.sound || !prefs.music;
+    el.musicVolumeValue.textContent = `${prefs.musicVolume}%`;
+    const musicProblem = Sound.music.problem;
+    el.musicError.textContent = musicProblem ? `${musicProblem}。BGM なしで遊べます` : '';
   }
 
   function setSound(on) {
@@ -787,6 +803,18 @@
       savePrefs();
       cue({ name: 'flag', arg: 0 });
     });
+    el.music.addEventListener('change', () => {
+      prefs.music = el.music.checked;
+      Sound.setMusic(prefs.music);
+      savePrefs();
+      showSound();
+    });
+    el.musicVolume.addEventListener('input', () => {
+      prefs.musicVolume = Number(el.musicVolume.value);
+      Sound.setMusicVolume(prefs.musicVolume / 100);
+      showSound();
+    });
+    el.musicVolume.addEventListener('change', savePrefs);
   }
 
   // ---- start ----
@@ -817,7 +845,11 @@
     }
     Sound.setVolume(prefs.volume / 100);
     Sound.setEnabled(prefs.sound);
+    Sound.setMusicVolume(prefs.musicVolume / 100);
+    Sound.setMusic(prefs.music);
     Sound.onProblem(showSound);
+    Sound.onMusicProblem(showSound);
+    Sound.preloadMusic();
     el.soundToggle.addEventListener('click', () => setSound(!prefs.sound));
     showSound();
     calm.addEventListener('change', () => {
