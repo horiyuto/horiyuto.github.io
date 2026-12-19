@@ -34,6 +34,8 @@ try {
   await page.emulate({ width: 320, height: 568, mobile: true, touch: true, dpr: 2 });
   await page.goto(`${server.origin}/games/`);
   assert.equal(await page.eval(`document.querySelectorAll('.game').length`), 12);
+  const name = await page.eval(`document.querySelector('#kenpaku-name').textContent`);
+  assert.equal(name, '斬響（ZANKYO）');
   assert.equal(await page.eval(`document.querySelector('#kenpaku-name').closest('a').href`), 'https://horiyuto.github.io/kenpaku/');
   assert.equal(await page.eval(`document.querySelector('img[src$="kenpaku.webp"]').naturalWidth`), 160);
   for (const kind of ['think', 'action', 'all']) {
@@ -66,6 +68,17 @@ try {
   `);
   await page.goto(`${server.origin}/kenpaku/`);
   await page.waitFor(`document.querySelector('#stage').width === 640`);
+  assert.ok(await page.eval(`document.title.startsWith(${JSON.stringify(name)}) &&
+    document.querySelector('meta[property="og:title"]').content === document.title`));
+  // Both kanji must survive the logo's mask, not just the surrounding light streaks.
+  assert.ok(await page.eval(`(() => {
+    const logo = document.querySelector('#logo').getContext('2d');
+    const {data, width} = logo.getImageData(0, 0, 120, 32);
+    return [24, 63].every(x => data.filter((v, i) => {
+      const column = Math.floor(i / 4) % width;
+      return i % 4 === 3 && column >= x && column < x + 32 && v > 0;
+    }).length > 270);
+  })()`));
   await capture('title');
   assert.equal(await page.eval('tracks.length'), 0);
   await tap('#start');

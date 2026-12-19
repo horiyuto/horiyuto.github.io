@@ -1,444 +1,399 @@
 import { beat, finale } from './score.js';
+import { box, glow, sprite, stroke } from './pixels.js';
+import { city } from './city.js';
 
-const ink = '#060c19', gold = '#ffd792', cyan = '#73fbff', scarlet = '#ff7357';
-const { sin, cos, PI } = Math;
-const clamp = n => Math.max(0, Math.min(1, n));
-const smooth = n => clamp(n) ** 2 * (3 - 2 * clamp(n));
-const blend = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+const { sin, cos, round } = Math;
+const ink = '#06061a', white = '#faffff', gold = '#ffbd67';
+const blue = { d: '#111535', m: '#153766', a: '#2356aa', h: '#149bbe', l: '#22f9fb', w: '#ceffff' };
+const red = { d: '#231332', m: '#561743', a: '#a52356', h: '#ee315e', l: '#ff6277', w: '#ffe2ac' };
+const clamp = n => Math.min(1, Math.max(0, n));
+const mix = (a, b, f) => a.map((x, i) => x + (b[i] - x) * f);
+const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
 
-function poly(c, color, ...p) {
-  c.beginPath();
-  for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
-  c.closePath();
-  c.fillStyle = color;
-  c.fill();
-}
-
-function line(c, color, width, ...p) {
-  c.beginPath();
-  for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
-  c.lineWidth = width;
-  c.strokeStyle = color;
-  c.stroke();
-}
-
-function oval(c, color, x, y, w, h = w) {
-  c.beginPath();
-  c.ellipse(x, y, w, h, 0, 0, PI * 2);
-  c.fillStyle = color;
-  c.fill();
-}
-
-function glow(c, color, x, y, r) {
-  const g = c.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, color);
-  g.addColorStop(1, color.slice(0, 7) + '00');
-  oval(c, g, x, y, r);
-}
-
-function maple(c, x, y, size, angle, fill) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(angle);
-  c.scale(size, size);
-  poly(c, fill, 0, 0, -9, -1, -6, -3, -11, -8, -3, -5, -4, -10, 0, -7, 2, -16,
-    4, -6, 10, -9, 7, -3, 13, -4, 6, 1, 2, 0, 0, 6);
-  c.restore();
-}
-
-// Static layers are painted only on resize, leaving the frame budget for the duel.
-function landscape(c, width, sky, floor) {
-  let seed = 71;
-  function rand() {
-    seed = seed * 16807 % 2147483647;
-    return seed / 2147483647;
-  }
-  const left = 400 - width / 2, right = 400 + width / 2;
-  const moon = -sky * 0.56, r = Math.min(181, sky * 0.31);
-  const gradient = c.createLinearGradient(0, -sky, 0, 0);
-  gradient.addColorStop(0, '#091429');
-  gradient.addColorStop(0.5, '#1f4863');
-  gradient.addColorStop(0.83, '#8ab7b4');
-  gradient.addColorStop(1, '#f3bb8e');
-  c.fillStyle = gradient;
-  c.fillRect(left, -sky - 800, width, sky + floor + 800);
-  for (let i = 0; i < 165; i++) oval(c, '#fff4c374', left + rand() * width, -rand() * sky - 190, rand() * 1.3);
-  glow(c, '#ffdfa550', 400, moon, r * 2.15);
-  const light = c.createLinearGradient(0, moon - r, 0, moon + r);
-  light.addColorStop(0, '#fffae0');
-  light.addColorStop(1, '#f5bb7f');
-  oval(c, light, 400, moon, r);
-  c.save();
-  c.clip();
-  for (let i = 0; i < 130; i++) {
-    const a = rand() * 2 * PI, d = r * (1 - rand() ** 3);
-    oval(c, '#c1875213', 400 + d * cos(a), moon + d * sin(a), rand() * 31, rand() * 12);
-  }
-  c.restore();
-  for (let i = 0; i < 42; i++) {
-    const x = i % 2 ? 70 + rand() * 192 : 535 + rand() * 240;
-    const y = moon + (rand() - 0.36) * 2.2 * r;
-    const w = 55 + rand() * 211;
-    poly(c, '#e4ebd529', x - w, y, x + w * 0.4, y - rand() * 10, x + w, y, x - w * 0.4, y + rand() * 5);
-  }
-  for (const [layer, color] of ['#496c79', '#294961', '#152d45'].entries()) {
-    const points = [left, -75];
-    for (let x = left; x <= right + 15; x += 14) {
-      const y = -146 + 34 * layer + sin(x / 76 + layer) * 23 - Math.abs(x - 400) * 0.21;
-      points.push(x, y - rand() * 15 - 36 * Math.cos(x / 42 + layer));
-    }
-    poly(c, color, ...points, right + 16, -58);
-  }
-  // A distant five-storey pagoda.
-  c.save();
-  c.translate(675, -167);
-  line(c, '#12263b', 4, 0, -201, 0, 0);
-  for (let i = 0; i < 5; i++) {
-    const w = 36 + i * 8, y = -148 + i * 29;
-    c.fillStyle = '#17283a';
-    c.fillRect(-w * 0.46, y, w * 0.92, 54);
-    for (let j = -2; j <= 2; j++) {
-      c.fillStyle = rand() > 0.4 ? '#ffc477' : '#663b35';
-      c.fillRect(j * 10, y + 9, 3, 7);
-    }
-    poly(c, '#102039', -w, y - 8, -w * 0.73, y - 6, 0, y - 28, w * 0.73, y - 6,
-      w, y - 8, w * 0.77, y + 4, 0, y + 7, -w * 0.77, y + 4);
-    line(c, '#a29077', 1.6, -w, y - 8, -w * 0.7, y - 6, 0, y - 28);
-  }
-  c.restore();
-  c.fillStyle = '#244055';
-  c.fillRect(left, -121, width, 72);
-  for (let i = 0; i < 135; i++) {
-    c.fillStyle = i % 3 ? '#b8dbd932' : '#ffcc8177';
-    c.fillRect(400 + (rand() - 0.5) * 460, -121 + rand() * 66, rand() * 80, 2);
-  }
-  // Lacquered bridge, warm lanterns and windblown leaves.
-  for (let x = -200; x <= 1050; x += 50) {
-    c.fillStyle = '#1a1624';
-    c.fillRect(x - 4, -104, 8, 64);
-    c.fillStyle = '#784338';
-    c.fillRect(x, -104, 2, 64);
-  }
-  for (const y of [-105, -68]) {
-    line(c, '#191828', 12, left, y, right, y);
-    line(c, '#995044', 3, left, y - 5, right, y - 5);
-  }
-  for (const x of [67, 321, 479, 733]) {
-    line(c, '#161522', 20, x, -128, x, -39);
-    glow(c, '#ff6a25a0', x, -142, 65);
-    c.fillStyle = '#fd9650';
-    c.fillRect(x - 10, -156, 20, 26);
-    c.fillStyle = '#ffe6a2';
-    c.fillRect(x - 6, -154, 12, 22);
-    poly(c, ink, x - 21, -156, x, -170, x + 21, -156);
-    line(c, ink, 5, x - 14, -129, x + 14, -129);
-  }
-  c.fillStyle = '#172033';
-  c.fillRect(left, -46, width, floor + 46);
-  for (let i = 0; i < 270; i++) {
-    const x = left + rand() * width, y = -44 + rand() * 176;
-    line(c, rand() < 0.3 ? '#81727460' : '#35637d45', 1 + rand() * 3, x, y, x + rand() * 130, y);
-  }
-  for (const y of [-46, -30, -7, 25, 69]) line(c, ink, 3, left, y, right, y);
-  for (let i = 0; i < 22; i++) maple(c, left + rand() * width, rand() * 78 - 29, 0.3 + rand() * 0.7, rand() * 6, '#cc482e');
-  for (const side of [1, -1]) {
-    c.save();
-    if (side < 0) { c.translate(800, -52); c.scale(-1, 1); }
-    c.translate(0, -sky * 0.75);
-    poly(c, ink, left - 40, 184, 20, 42, 103, -5, 161, -3, 247, -57, 176, -19,
-      98, -24, 15, 6, 61, -72, 157, -127, 52, -90, left - 40, 3);
-    for (let i = 0; i < 8; i++) {
-      const x = rand() * 222, y = rand() * 104 - 110;
-      line(c, ink, 4, 30, 0, x * 0.7, y * 0.6, x, y);
-      for (let j = 0; j < 34; j++) {
-        maple(c, x + rand() * 113 - 58, y + rand() * 53 - 24, 0.4 + rand() * 1.2, rand() * 6,
-          ['#0b1223', '#481e2b', '#862733', '#c33929'][Math.floor(rand() * 4)]);
-      }
-    }
-    c.restore();
-  }
-  const fade = c.createLinearGradient(0, 5, 0, 128);
-  fade.addColorStop(0, '#080f1f00');
-  fade.addColorStop(1, '#080f1f');
-  c.fillStyle = fade;
-  c.fillRect(left, 5, width, floor);
-}
-
-// Hip position, knee bend, torso lean, grip x/y, blade angle and leading foot.
-const ready = [186, 0, 0.1, 94, -144, -0.54, 0];
-const close = [226, 12, 0.16, 98, -158, -0.95, 14];
-const overhead = [173, 1, -0.08, 44, -282, -2.14, -6];
-const lunge = [222, 14, 0.23, 87, -226, -0.85, 31];
-const strike = [235, 20, 0.32, 119, -192, 0.035, 23];
-const recoil = [142, 19, -0.25, 48, -198, -1.8, -27];
-const sweep = [254, 30, 0.42, 121, -153, 0.24, 46];
-const fallen = [161, 65, 0.47, 83, -52, 0.16, -14];
-const victor = [207, -5, 0.02, 79, -125, 0.34, 0];
+// Hip x, bend, lean, two-handed grip x/y, katana angle, step. Both rigs face right locally.
+const ready = [55, 0, 5, 29, -43, -0.58, 0];
+const guard = [66, 4, 6, 28, -44, -1.04, 7];
+const raise = [51, -2, -4, 13, -86, -2.04, -5];
+const draw = [49, 8, 9, 12, -39, 0.27, -2];
+const hit = [73, 7, 12, 36, -59, 0.035, 10];
+const recoil = [43, 5, -7, 19, -56, -1.85, -9];
+const slash = [79, 9, 14, 42, -46, 0.17, 16];
+const kneel = [53, 21, 13, 24, -12, 0.13, -2];
+const win = [60, -2, 1, 23, -38, 0.32, -2];
 
 function poses(time, duel) {
-  if (!duel) return [[191, 0, 0.12, 88, -145, -0.57, 0], [188, 0, 0.07, 95, -138, -0.63, 0]];
+  if (!duel) return [ready, [55, 1, 2, 28, -42, -0.6, 0]];
   const { next, last } = duel;
-  const pose = [ready, ready];
+  const pair = [ready, ready];
   if (next) {
     const left = next.time - time;
-    const up = smooth((0.5 - left) / 0.31);
-    const down = smooth((0.15 - left) / 0.15);
+    const up = ease((beat - left) / 0.32);
+    const down = ease((0.15 - left) / 0.15);
     if (next.kind === '弾') {
-      pose[0] = blend(ready, close, down);
-      pose[1] = blend(blend(ready, overhead, up), strike, down);
+      pair[0] = mix(ready, guard, down);
+      pair[1] = mix(mix(ready, raise, up), hit, down);
     } else {
-      pose[0] = blend(blend(ready, overhead, up), lunge, down);
-      pose[1] = blend(ready, [204, 33, 0.26, 90, -115, 0.34, 13], up);
+      pair[0] = mix(mix(ready, draw, up), [64, 10, 13, 25, -53, -0.91, 10], down);
+      pair[1] = mix(ready, [58, 10, 10, 31, -36, 0.3, 4], up);
     }
   }
-  if (last && last.note) {
+  if (last?.note) {
     const age = time - last.time;
-    const cut = last.note.kind === '斬';
     const missed = last.mark === 'miss';
-    const impact = missed ? [recoil, sweep] : cut ? [sweep, recoil] : [close, strike];
-    const bounce = missed ? [recoil, strike] : [cut ? sweep : close, recoil];
-    for (let i = 0; i < 2; i++) {
-      const hit = blend(impact[i], bounce[i], smooth((age - 0.05) / 0.14));
-      const recover = Math.max(smooth((age - 0.13) / 0.29), next ? smooth((0.24 - next.time + time) / 0.21) : 0);
-      pose[i] = blend(hit, pose[i], recover);
-    }
+    const cut = last.note.kind === '斬';
+    const impact = missed ? [recoil, slash] : cut ? [slash, recoil] : [guard, hit];
+    const recover = Math.max(ease((age - 0.14) / 0.28), next ? ease((0.23 - next.time + time) / 0.2) : 0);
+    if (!missed && !cut) impact[1] = mix(hit, recoil, ease((age - 0.056) / 0.13));
+    for (let i = 0; i < 2; i++) pair[i] = mix(impact[i], pair[i], recover);
   }
-  if (time > finale + 0.32) {
-    const k = smooth((time - finale - 0.32) / 0.86);
-    pose[0] = blend(pose[0], duel.won ? victor : fallen, k);
-    pose[1] = blend(pose[1], duel.won ? fallen : victor, k);
+  if (time > finale + 0.28) {
+    const k = ease((time - finale - 0.28) / 0.86);
+    pair[0] = mix(pair[0], duel.won ? win : kneel, k);
+    pair[1] = mix(pair[1], duel.won ? kneel : win, k);
   }
-  return pose;
+  return pair;
 }
 
-function head(c, red, wind) {
-  // Profile and tied collar.
-  poly(c, '#bb7659', -13, -16, 22, -26, 28, -8, 35, 1, 30, 3, 27, 17, 13, 16, 11, 28, -14, 28);
-  poly(c, '#ffda9b', 13, -8, 28, -7, 35, 1, 28, 0, 26, 9, 19, 8, 16, 14);
-  poly(c, ink, -27, -17, 16, -30, 29, -13, 17, -5, 9, 19, -2, 9, -23, 21);
-  line(c, ink, 4, 12, -7, 29, -3);
-  line(c, gold, 1.5, 19, -3, 27, -2);
-  if (red) {
-    poly(c, '#441525', -18, 3, 31, 4, 24, 24, -12, 36, -30, 19);
-    line(c, '#fd6344', 4, -26, 11, 3, 13, 31, 5);
-    line(c, '#d49050', 2, -15, -9, 11, 22, 23, -13);
-    c.rotate(-0.17);
-    poly(c, '#291a21', -81, -3, -5, -55, 76, -5, 49, 1, -31, 5);
-    poly(c, '#b45a30', -81, -6, -6, -57, 77, -7, 13, -3);
-    poly(c, '#f2b056', -9, -56, 79, -7, 12, -5);
-    poly(c, '#743222', -81, -6, -9, -55, -38, -6);
-    for (let i = -72; i <= 66; i += 9) line(c, '#5b251b96', 1.5, -7, -54, i, -6);
-    line(c, '#ffe6a6', 3, -9, -57, 77, -7, -8, -5);
-    line(c, '#944029', 2, -76, -7, 3, -5);
-    line(c, gold, 2, -17, -50, 5, -50);
-  } else {
-    poly(c, ink, -15, -15, -55, -54, -92, -54 + wind, -117, -25, -147, -13 + wind,
-      -109, -5 + wind, -70, -28, -83, -13, -48, -26, -32, -10);
-    line(c, '#477182', 3, -43, -41, -76, -49 + wind, -110, -24);
-    oval(c, '#0a1120', -2, -16, 33, 29);
-    poly(c, ink, -30, -13, -43, 14, -27, 10, -35, 28, -11, 18, -15, -8,
-      8, -17, 14, 4, 20, -18, 41, -8, 32, -26, 10, -43, -17, -40);
-    poly(c, '#284058', -37, -15, -22, -36, 6, -40, -8, -32, 13, -35, -9, -24);
-    line(c, '#f7d7a0', 2, -14, -42, 8, -43, 29, -30, 38, -13);
-    line(c, '#3ad3d4', 7, -32, -22, 0, -25, 30, -16);
-    line(c, '#ccffff', 2, -23, -26, 3, -28, 30, -19);
-    line(c, gold, 6, -38, -36, -44, -23);
+const ronin = [
+  '....lllll............',
+  '...lmmhmm#..lllll....',
+  '...lhhd##lllhaaaml...',
+  '....#ddgghaaammddhl..',
+  '....###gmmamddd#ddhl.',
+  '....#adhmddd#####ddwl',
+  '...#add#######dd##dhl',
+  '...#md##llwwwwwwlllhl',
+  '..#md#llhmmm######s#.',
+  '..#m##mm####dd#ssttg#',
+  '..###dd##st##s###wwt#',
+  '...##d###tt##sggtll#.',
+  '...######s#ddssgtstg#',
+  '..##d###dd#ddmm#ss#..',
+  '...#d##dd##d###mmh#..',
+  '...####dd#dddmdd##l..',
+  '...##.###ddmddd##h#..',
+  '.......#dd######ll#..',
+  '.......#mmmdd####....',
+];
+const masked = [
+  '...#############....',
+  '..#dd#########mm#...',
+  '..#dd###dss##ddmm#..',
+  '..#d#md#####ss####..',
+  '..###d###dm###llww#.',
+  '...#d####dd##sggs#..',
+  '...#mm#dd#ddmm##hh#.',
+  '...##m#dd#maahla##l.',
+  '..#d#m#ddmma##amml#.',
+  '..#d###dmma#dd##h#..',
+  '.#md##ddmm#a#m#ag#..',
+  '.#m#dd##ddm#h#hh#...',
+  '.##d######dmmhm#....',
+  '.##d##...######.....',
+];
+const coat = [
+  '.............#######.......',
+  '.........####lhmdddhh##....',
+  '......##llhhmmm####dmwh#...',
+  '....##lhammmdmmd###dmhwl#..',
+  '...#lhhmdddmmmmd#dd#dmwl#..',
+  '..#lhmddd#ddmmmmd#dm#lwhl#.',
+  '.#lhmddddd#ddmmmd#dm#whhl#.',
+  '.#lhdmmmmm##dammm##dmwhal#.',
+  '#lhmmmmdmmd#dahmm###hlha#..',
+  '#hhmdd##dmd#ddaham#lhhma#..',
+  '#hmd#####dd##ddahahlhmml#..',
+  '#hmdd##d#dm##ddmmllammh#...',
+  '#ammmmmd##dd##dmhlaamhh#...',
+  '.#aaammd##mdd#dhlamdaml#...',
+  '..#amdd##dmddhlhamddmh#....',
+  '...#md##dddamhamddmmml#....',
+  '...#dd#ddahhmd#ddamml#.....',
+  '...#md#ahhmmdd#dammmh#.....',
+  '..#ddhammmdd##dmmammh#.....',
+  '..#dammmdd###dmmaammd#.....',
+  '..#mmmd#####dddmammmh#.....',
+  '.#ddd####d##ddmmammhl#.....',
+  '.###############mmmml#.....',
+];
+const sleeve = [
+  '.....#######......',
+  '...##lhhhaaa##....',
+  '..#llhhhaammmd#...',
+  '.#lhhaaammmddml#..',
+  '.#hhaammmmmddmah#.',
+  '#lhammddddd#dmhl#.',
+  '#hamdddhwwhddmml#.',
+  '#amdddlhdhllddmh#.',
+  '#amdddlhddlhdmml#.',
+  '#ammddhlwwhddmmh#.',
+  '.#amdddmdddmmah#..',
+  '.#maammddmmahh#...',
+  '..#maahhhhhml#....',
+  '..#dmmmmmdml#.....',
+  '...##ddmmlh#......',
+  '.....#######......',
+];
+
+function hat(c) {
+  for (let i = 0; i < 14; i++) {
+    const w = round(i * 1.68) + 2;
+    const y = i - 22;
+    box(c, ink, -w - 1, y, w * 2 + 3);
+    box(c, '#6c213d', -w, y, w * 2 + 1);
+    box(c, '#be4850', -round(w * 0.53), y, round(w * 1.53));
+    box(c, '#f27b49', round(w * 0.36), y, round(w * 0.66));
+    box(c, '#ff5488', -w, y, 2);
+    box(c, '#ffe199', w - 1, y, 2);
+    for (let j = -4; j <= 4; j++) box(c, '#59183b', w * j / 5, y);
+  }
+  box(c, ink, -24, -8, 49, 3);
+  box(c, '#ff496f', -23, -8, 46);
+  box(c, '#ffdc8f', -5, -8, 28);
+  box(c, '#e32c62', -17, -6, 27);
+  box(c, ink, -4, -23, 9, 3);
+  box(c, '#ffbeb1', -3, -23, 7);
+  stroke(c, '#ffa851', 1, -11, -6, -7, 5, 0, 10, 7, 4, 11, -5);
+}
+
+function cloth(c, p, x, y, t, length, broad) {
+  let previous = y;
+  for (let i = 0; i < length; i++) {
+    const v = i / length;
+    const offset = (3 + sin(t * 7) * 2) * sin(i * 0.16 - t * 5) * v;
+    const top = round(y + offset + (broad ? 12 : -10) * v);
+    const w = Math.max(1, round((broad ? 19 : 6) * (1 - v ** 2)));
+    box(c, ink, x - i, top - 1, 1, w + 2);
+    box(c, p.m, x - i, top, 1, w);
+    box(c, p.a, x - i, top, 1, w * 0.46);
+    box(c, p.l, x - i, Math.min(previous, top), 1, 1 + Math.abs(previous - top));
+    if (i % 8 < 6 && broad) box(c, p.h, x - i, top + w - 1);
+    previous = top;
   }
 }
 
-function fighter(c, red, pose, time, energy) {
-  const [x, bend, lean, hx, hy, angle, step] = pose;
-  const wind = 8 * sin(time * 4 + Number(red)) + 3 * sin(time * 9);
-  const lift = sin(time * 3 + Number(red)) * 3;
-  const waist = -123 + bend + lift;
-  const dark = red ? '#391324' : '#0c233c', mid = red ? '#842431' : '#13506a';
-  const fabric = red ? '#da3929' : '#18849a', trim = red ? '#ff9360' : '#67e6e5';
-  const accent = red ? scarlet : cyan;
-  const gripY = hy + lift;
+function leg(c, p, side, waist, step) {
   c.save();
-  c.translate(red ? 800 - x : x, 0);
-  c.scale(red ? -1 : 1, 1);
-  oval(c, '#040914ad', 0, -2, 150, 10);
-  // Split hakama: the back foot drags while the lead foot steps into the stroke.
-  for (const side of [-1, 1]) {
-    const foot = side === 1 ? 100 + step : -108 - step * 0.65;
-    c.save();
-    c.scale(side, 1);
-    const ankle = side * foot;
-    poly(c, ink, ankle - 24, -46, ankle + 9, -39, ankle + 8, -13, ankle + 35, -5, ankle + 31, 1, ankle - 15, 0);
-    line(c, '#dab98e', 3, ankle - 15, -1, ankle + 32, -2);
-    for (let j = 0; j < 3; j++) line(c, '#647384', 3, ankle - 18, -19 - j * 6, ankle + 6, -15 - j * 6);
-    poly(c, ink, -32, waist - 8, 31, waist - 9, ankle - 7, waist * 0.65, ankle + 20, -35,
-      ankle - 35, -17, 20, waist * 0.39, 0, waist * 0.5, -28, waist * 0.39);
-    poly(c, dark, 9, waist - 5, ankle - 10, waist * 0.68, ankle + 10, -36, ankle - 6, -30, 38, waist * 0.69, 62, -37, 4, waist * 0.55);
-    poly(c, mid, 31, waist + 2, ankle - 9, waist * 0.68, ankle + 16, -36, ankle - 7, -53);
-    line(c, side === 1 ? trim : mid, 2, 30, waist - 5, ankle - 9, waist * 0.68, ankle + 16, -36);
-    c.restore();
+  c.scale(side, 1);
+  const foot = 31 + round(side === 1 ? step : step * 0.38);
+  const knee = side === 1 ? foot - 5 : Math.round(foot * 0.5);
+  const y = Math.round(waist * 0.61);
+  stroke(c, ink, 8, knee, y, foot, -4, foot + 7, -4);
+  stroke(c, p.m, 5, knee, y, foot, -5, foot + 6, -4);
+  box(c, ink, foot - 4, -3, 17, 4);
+  for (let i = 0; i < 3; i++) box(c, '#aa85ac', foot - 4 - i, -6 - i * 2, 6);
+  stroke(c, ink, 16, 3, waist + 4, knee - 5, y - 1, foot - 6, y + 6);
+  for (let j = 0; j < 19; j++) {
+    const f = j / 18;
+    const start = round(waist + (j < 5 ? 2 : 0));
+    const end = round(y + f * 8);
+    const color = [ink, p.d, p.d, p.m, p.a, p.a, p.m, p.d, p.d, ink, p.d, p.m, p.m, p.a, p.h, p.a, p.m, p.d, ink][j];
+    stroke(c, color, 2, 8 - f * 13, start, knee + 5 - f * 19, y - 3 + f * 4, foot + 4 - f * 20, end + 3);
   }
-  // Scabbard, haori and trailing scarf.
-  line(c, ink, 13, 31, waist - 9, -126, waist + 25, -174, waist + 28);
-  line(c, '#907052', 2, -59, waist + 8, -173, waist + 23);
-  line(c, gold, 6, -169, waist + 21, -169, waist + 34);
-  c.save();
-  c.translate(0, waist);
-  c.rotate(lean);
-  poly(c, dark, -24, -95, -82, -44, -132, -24 + wind, -178, -32 + wind, -143, 1, -151, 13, -105, 11, -119, 28, -33, 32, 34, 18, 52, -54, 18, -91);
-  poly(c, mid, -28, -81, -102, -29, -168, -29 + wind, -89, -7, -110, 14, -21, -9, 44, 12, 25, -58);
-  poly(c, fabric, -29, -90, -96, -36, -57, -48, -104, -17, -14, -57, 28, -26, 42, -67);
-  line(c, trim, 2, -22, -88, -98, -33, -151, -30 + wind);
-  poly(c, ink, -10, -91, 24, -89, 49, -51, 32, -7, 6, 0, -2, -41);
-  line(c, '#ece0bc', 6, 19, -84, 33, -58, 11, -17);
-  line(c, gold, 3, 21, -85, 39, -58, 18, -19);
-  poly(c, ink, -41, -20, 38, -12, 35, 3, -45, -3);
-  line(c, '#bd864d', 4, -40, -15, 37, -8);
-  line(c, gold, 2, -40, -9, 37, -3);
-  poly(c, fabric, 5, -96, -72, -98 + wind, -122, -126 - wind, -175, -110 + wind, -145, -109,
-    -165, -97 + wind, -118, -109 - wind, -81, -83 + wind, -17, -70);
-  line(c, trim, 3, -16, -94, -80, -93 + wind, -123, -123 - wind, -173, -109 + wind);
-  c.save();
-  c.translate(9, -116);
-  c.rotate(-lean * 0.65);
-  head(c, red, wind);
+  stroke(c, side === 1 ? p.l : p.h, 1, 9, waist, knee + 5, y - 4, foot + 5, y + 3);
+  stroke(c, p.a, 1, 0, waist + 5, 12, y + 3, foot - 13, y + 9);
+  box(c, p.w, foot - 3, -1, 14);
+  box(c, p.h, foot + 1, -4, 7);
   c.restore();
-  poly(c, fabric, -19, -105, 28, -97, 38, -87, 14, -74, -32, -84);
-  line(c, trim, 3, -16, -104, 30, -95);
-  c.restore();
-  const sx = 4 + 70 * lean, sy = waist - 72;
-  const elbowX = sx + (hx - sx) * 0.39, elbowY = (gripY + sy) / 2 + 32;
-  const backX = hx - 19 * cos(angle), backY = gripY - 19 * sin(angle);
-  line(c, dark, 30, sx + 21, sy, hx * 0.79, elbowY - 30, hx + 12, gripY);
-  line(c, ink, 27, sx, sy, elbowX, elbowY, backX, backY);
-  line(c, '#4b5360', 16, elbowX, elbowY, backX, backY);
-  line(c, '#a8aca6', 3, elbowX, elbowY - 8, backX, backY - 8);
-  poly(c, dark, sx - 27, sy - 5, sx + 12, sy - 20, elbowX + 16, elbowY - 14, elbowX + 2, elbowY + 31, sx - 41, sy + 49);
-  poly(c, mid, sx - 25, sy - 7, sx + 13, sy - 20, elbowX + 15, elbowY - 14, sx + 1, elbowY + 8, sx - 24, sy + 32);
-  poly(c, fabric, sx - 22, sy - 6, sx + 13, sy - 19, elbowX + 14, elbowY - 14, sx + 6, sy - 7, sx - 13, sy + 13);
-  line(c, trim, 3, sx - 24, sy - 7, sx + 12, sy - 20, elbowX + 15, elbowY - 14);
-  if (red) {
-    for (let j = 0; j < 3; j++) line(c, '#ff9552', 3, sx - 24, sy + j * 10, sx + 7, sy - 10 + j * 10);
-  } else {
-    oval(c, '#d6fff3', sx, sy + 3, 10);
-    oval(c, mid, sx, sy, 8);
-  }
-  c.translate(hx, gripY);
-  c.rotate(angle);
+}
+
+function blade(c, p, x, y, angle, energy) {
+  const dx = cos(angle), dy = sin(angle);
+  const at = (n, offset = 0) => [x + n * dx - offset * dy, y + n * dy + offset * dx];
   if (energy > 0) {
-    c.globalAlpha = energy * 0.45;
-    const trail = c.createLinearGradient(150, -173, 150, 0);
-    trail.addColorStop(0, accent + '00');
-    trail.addColorStop(1, accent);
-    c.beginPath();
-    c.moveTo(34, 0);
-    c.quadraticCurveTo(70, -60, 132, -207);
-    c.quadraticCurveTo(232, -156, 253, -14);
-    c.fillStyle = trail;
-    c.fill();
+    c.globalAlpha = energy;
+    for (let i = 0; i < 22; i++) {
+      const a = angle - i * 0.044;
+      stroke(c, p.l + (i % 6 === 0 ? '61' : '18'), 3, ...at(8 + i, 0),
+        x + (76 - i / 3) * cos(a), y + (76 - i / 3) * sin(a));
+    }
     c.globalAlpha = 1;
   }
-  line(c, ink, 13, -42, 0, 35, 0);
-  for (let j = -38; j <= 26; j += 7) line(c, gold, 2, j, -5, j + 5, 5);
-  line(c, gold, 6, 30, -18, 30, 18);
-  for (const dx of [-19, 15]) {
-    oval(c, ink, dx, 0, 12, 13);
-    poly(c, '#d18959', dx - 8, -7, dx + 5, -10, dx + 8, -3, dx + 6, 6, dx - 6, 3);
-    line(c, '#ffe0b0', 3, dx - 9, -7, dx + 4, -10, dx + 9, -5);
+  stroke(c, ink, 5, ...at(8), ...at(47), ...at(76, -3));
+  stroke(c, p.h, 3, ...at(8), ...at(47), ...at(76, -3));
+  stroke(c, p.l, 2, ...at(9), ...at(47), ...at(75, -3));
+  stroke(c, white, 1, ...at(9, -1), ...at(47, -1), ...at(76, -4));
+  stroke(c, ink, 5, ...at(-15), ...at(9));
+  for (let i = -14; i < 9; i += 3) stroke(c, gold, 1, ...at(i, -1), ...at(i + 2, 1));
+  stroke(c, ink, 4, ...at(9, -5), ...at(9, 5));
+  stroke(c, gold, 2, ...at(9, -5), ...at(9, 5));
+  for (const i of [-6, 4]) {
+    const [gx, gy] = at(i);
+    box(c, ink, gx - 3, gy - 3, 7, 7);
+    box(c, '#b06057', gx - 2, gy - 2, 5, 5);
+    box(c, '#ffcb86', gx - 2, gy - 2, 5, 2);
+    box(c, p.h, gx - 2, gy + 1, 2);
   }
-  poly(c, '#31465c', 33, -5, 167, -7, 255, -17, 239, -5, 155, 3, 33, 5);
-  poly(c, '#fffced', 34, -4, 164, -6, 254, -16, 235, -10, 152, -1, 34, 1);
-  line(c, accent, 2.6, 34, 4, 164, 1, 239, -6, 253, -15);
+}
+
+function fighter(c, enemy, pose, time, energy) {
+  const [x, bend, lean, grip, height, angle, step] = pose;
+  const p = enemy ? red : blue;
+  const t = time + Number(enemy);
+  const breath = round(1.2 * sin(t * 3.5));
+  const waist = round(bend) - 35;
+  const sx = round(lean), sy = waist - 21 + breath;
+  const hx = round(grip), hy = round(height) + breath;
+  c.save();
+  c.translate(enemy ? 240 - round(x) : round(x), 0);
+  c.scale(enemy ? -1 : 1, 1);
+  box(c, '#040521bc', -43, -2, 90, 3);
+  for (let i = 0; i < 6; i++) box(c, p.h + '80', -38 + (i * 17) % 66, i + 2, 14 - i);
+  leg(c, p, -1, waist, step);
+  leg(c, p, 1, waist, step);
+  stroke(c, ink, 5, 10, waist - 3, -33, waist + 8, -53, waist + 10);
+  stroke(c, p.h, 1, 8, waist - 5, -33, waist + 6, -53, waist + 8);
+  box(c, gold, -51, waist + 8, 2, 5);
+  cloth(c, p, sx - 2, sy + 5, t, 44, true);
+  cloth(c, p, sx - 8, sy + 2, t + 0.3, 50, true);
+  stroke(c, ink, 18, 0, waist - 7, sx, sy + 5);
+  sprite(c, { ...p, '#': ink }, sx - 14, sy - 5, coat);
+  box(c, ink, -13, waist - 4, 25, 6);
+  box(c, p.a, -11, waist - 3, 23, 2);
+  box(c, gold, -9, waist - 1, 19);
+  box(c, '#ffef94', 6, waist - 3, 3, 4);
+  cloth(c, p, sx + 4, sy - 6, t, 59, false);
+  cloth(c, p, sx, sy - 5, t - 0.58, 46, false);
+  box(c, ink, sx - 3, sy - 14, 13, 12);
+  box(c, p.m, sx, sy - 12, 8, 7);
+  box(c, p.h, sx + 7, sy - 10, 2, 4);
+  c.save();
+  c.translate(sx + 4, sy - 16);
+  if (!enemy) {
+    const swing = round(3 * sin(t * 5));
+    stroke(c, ink, 7, -6, -10, -15, -15, -25, -14 + swing, -31, -8 + swing, -39, -5);
+    stroke(c, p.m, 3, -8, -11, -15, -16, -25, -15 + swing, -32, -8 + swing, -40, -5);
+    stroke(c, p.l, 1, -9, -14, -15, -18, -25, -17 + swing, -32, -10 + swing, -42, -5);
+  }
+  sprite(c, { ...p, '#': ink, g: gold, s: '#ba5864', t: '#ff9c73' }, -10, enemy ? -5 : -11, enemy ? masked : ronin);
+  if (enemy) hat(c);
+  c.restore();
+  stroke(c, p.a, 6, sx - 5, sy - 6, sx + 8, sy - 5);
+  stroke(c, p.l, 1, sx - 6, sy - 9, sx + 9, sy - 7);
+  const elbow = round((sx + hx) / 2), ey = round((sy + hy) / 2) + 9;
+  stroke(c, ink, 10, sx + 9, sy + 2, hx - 2, hy - 3, hx + 5, hy);
+  stroke(c, p.m, 7, sx + 9, sy + 2, hx - 2, hy - 3, hx + 5, hy);
+  stroke(c, p.l, 1, sx + 10, sy - 1, hx, hy - 6);
+  stroke(c, ink, 12, sx - 3, sy + 3, elbow, ey, hx - 4, hy);
+  stroke(c, p.m, 9, sx - 3, sy + 3, elbow, ey, hx - 4, hy);
+  stroke(c, p.h, 3, sx - 4, sy, elbow - 1, ey - 3, hx - 3, hy - 3);
+  for (let i = 0; i < 3; i++) {
+    const f = 0.25 + i * 0.19;
+    const ax = elbow + (hx - 5 - elbow) * f, ay = ey + (hy - ey) * f;
+    stroke(c, ink, 2, ax - 3, ay - 3, ax + 2, ay + 3);
+    stroke(c, p.w, 1, ax - 2, ay - 3, ax + 1, ay);
+  }
+  sprite(c, { ...p, '#': ink }, sx - 12, sy - 4, sleeve);
+  if (enemy) {
+    for (let i = 0; i < 3; i++) {
+      box(c, p.m, sx - 11, sy + i * 4, 16, 3);
+      box(c, p.l, sx - 11, sy + i * 4, 16);
+      box(c, gold, sx - 8, sy + i * 4 + 1, 2);
+    }
+  }
+  blade(c, p, hx, hy, angle, energy);
   c.restore();
 }
 
-function burst(c, x, y, age, color, cut) {
-  const v = clamp(age / 0.42);
-  c.save();
-  c.translate(x, y);
-  c.globalCompositeOperation = 'lighter';
-  c.globalAlpha = (1 - v) ** 1.7;
-  glow(c, color, 0, 0, 117);
+function sparks(c, x, y, age, cut, missed) {
+  const v = clamp(age / 0.39);
+  const tint = cut || missed ? red.l : blue.l;
+  c.globalAlpha = 1 - v;
+  glow(c, tint + 'bb', x, y, 33);
   if (cut) {
-    c.rotate(0.39);
-    poly(c, color, -413, -2, 46, -17, 260, -4, -70, 10);
-    poly(c, '#fff', -380, -2, 46, -9, 270, -4, -70, 4);
-    c.rotate(-0.39);
+    stroke(c, '#ff215c', 5, x - 134, y - 52, x - 39, y - 17, x + 52, y + 15);
+    stroke(c, '#ffbd8c', 3, x - 114, y - 45, x - 39, y - 17, x + 52, y + 15);
+    stroke(c, white, 1, x - 142, y - 57, x - 39, y - 17, x + 60, y + 17);
+    stroke(c, '#ff6d8e', 1, x - 73, y - 21, x - 12, y - 3);
   }
-  for (let i = 0; i < 3; i++) {
-    c.beginPath();
-    c.arc(0, 0, 14 + (72 + i * 44) * Math.sqrt(v), i * 2 + v, i * 2 + 5 + v);
-    c.strokeStyle = i === 1 ? '#fff8ce' : color;
-    c.lineWidth = i === 1 ? 2 : 4;
-    c.stroke();
+  const r = 11 + Math.sqrt(v) * 37;
+  for (let i = 0; i < 36; i++) {
+    const angle = i * 2.4;
+    const d = v * (12 + i * 19 % 59);
+    const dx = cos(angle), dy = sin(angle);
+    const length = d + 4 + (1 - v) * (i % 6) * 4;
+    stroke(c, [tint, gold, white, tint][i % 4], i % 5 ? 1 : 2, x + dx * d, y + dy * d,
+      x + dx * length, y + dy * length);
+    box(c, tint, x + r * dx, y + r * dy, 2);
   }
-  for (let i = 0; i < 28; i++) {
-    c.rotate(2.4);
-    const d = (12 + (i * 37 % 152)) * v;
-    poly(c, i % 3 ? gold : color, d, -1, d + 8, -3, d + 22 + (i % 6) * (1 - v) * 17, 0, d + 9, 2);
+  for (let i = 0; i < 4; i++) {
+    const w = round((1 - v) * (17 - i * 4));
+    box(c, white, x - w, y - i, w * 2, 1 + i * 2);
+    box(c, white, x - i, y - w, 1 + i * 2, w * 2);
   }
-  oval(c, '#fffce2', 0, 0, 22 * (1 - v), 12);
-  c.restore();
+  c.globalAlpha = 1;
 }
 
 export class Stage {
   constructor(canvas, header, panel) {
-    this.c = canvas.getContext('2d', { alpha: false });
+    this.output = canvas.getContext('2d', { alpha: false });
     this.back = document.createElement('canvas');
+    this.c = document.createElement('canvas').getContext('2d', { alpha: false });
     this.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const observer = new ResizeObserver(() => {
       const { width, height, top } = canvas.getBoundingClientRect();
-      const ground = width < canvas.parentElement.clientWidth * 0.8 ? height - 24 : panel.getBoundingClientRect().top - top - 24;
-      const space = ground - (header.getBoundingClientRect().bottom - top);
-      const scale = Math.max(0.25, Math.min(width / 726, space / 438));
+      const bottom = width < canvas.parentElement.clientWidth * 0.8 ? height : panel.getBoundingClientRect().top - top;
+      const ground = bottom - Math.min(32, width * 0.072);
+      const room = Math.max(60, ground - header.getBoundingClientRect().bottom + top);
+      const scale = Math.min(width / 240, room / 139);
+      const w = 2 * Math.ceil(width / scale / 2), h = Math.ceil(height / scale);
       const dpr = Math.min(devicePixelRatio, 2);
-      canvas.width = this.back.width = Math.round(width * dpr);
-      canvas.height = this.back.height = Math.round(height * dpr);
-      this.transform = [scale * dpr, 0, 0, scale * dpr, (width / 2 - 400 * scale) * dpr, ground * dpr];
+      canvas.width = round(width * dpr);
+      canvas.height = round(height * dpr);
+      this.output.imageSmoothingEnabled = false;
+      this.c.canvas.width = this.back.width = w;
+      this.c.canvas.height = this.back.height = h;
+      this.floor = round(ground / scale);
+      this.sky = round(room / scale);
       const bg = this.back.getContext('2d');
-      bg.setTransform(...this.transform);
-      landscape(bg, width / scale, space / scale, (height - ground) / scale);
+      bg.translate(w / 2 - 120, this.floor);
+      city(bg, w, h, this.sky);
     });
     for (const element of [canvas, header, panel]) observer.observe(element);
   }
 
   draw(time, duel) {
-    if (!this.transform) return;
-    const c = this.c;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(this.back, 0, 0);
-    c.setTransform(...this.transform);
+    if (!this.floor) return;
+    const c = this.c, { width, height } = c.canvas;
     const last = duel?.last;
     const age = last ? time - last.time : Infinity;
-    const cut = last?.note?.kind === '斬';
-    const win = last?.mark === 'good' || last?.mark === 'perfect';
-    const power = clamp(1 - age / (cut ? 0.26 : 0.18));
-    if (!this.reduce && power > 0 && last.note) c.translate(power * sin(age * 133) * (cut ? 10 : 5), power * cos(age * 88) * 4);
-    const pose = poses(time, duel);
+    const missed = last?.mark === 'miss';
+    const cut = last?.note?.kind === '斬' && !missed;
+    const power = last?.note ? clamp(1 - age / (cut ? 0.27 : 0.18)) : 0;
+    const shake = this.reduce || !power ? 0 : round(sin(age * 120) * power * (cut ? 3 : 1));
+    c.drawImage(this.back, 0, 0);
+    c.save();
+    c.translate(width / 2 - 120 + shake, this.floor);
+    if (!this.reduce) {
+      for (let i = 0; i < 90; i++) {
+        const x = (i * 137 - (time + 8) * 22) % width;
+        const y = ((i * 41 + (time + 8) * (88 + i % 5 * 13)) % (this.sky + 12)) - this.sky;
+        box(c, i % 3 ? '#90b9ff61' : '#d6eaff95', (x + width) % width - width / 2 + 120, y, 1, 1 + i % 5);
+        if (y > -7) box(c, '#c2bcff', (x + width) % width - width / 2 + 118, y, 4);
+      }
+    }
     if (duel?.next) {
-      const guard = duel.next.kind === '弾';
-      const aura = clamp(1 - (duel.next.time - time) / beat);
-      c.globalAlpha = aura;
-      glow(c, guard ? '#65f8ffad' : '#ff5c32c9', guard ? 600 : 200, -240, 180);
+      const block = duel.next.kind === '弾';
+      c.globalAlpha = clamp(1 - (duel.next.time - time) / beat);
+      glow(c, block ? '#12eaffcd' : '#ff4064ce', block ? 182 : 58, -71, 49);
       c.globalAlpha = 1;
     }
-    fighter(c, true, pose[1], time, !win || !cut ? power : 0);
-    fighter(c, false, pose[0], time, win ? power : 0);
-    if (age < 0.42 && last.note) {
-      burst(c, win ? (cut ? 603 : 358) : 207, win && cut ? -145 : -195, age,
-        win ? (cut ? scarlet : cyan) : '#ed473e', win && cut);
+    const pair = poses(time, duel);
+    fighter(c, true, pair[1], time, cut ? 0 : power);
+    fighter(c, false, pair[0], time, missed ? 0 : power);
+    if (age < 0.39 && last.note) {
+      sparks(c, missed ? 58 : cut ? 182 : 102, missed || cut ? -43 : -59, age, cut, missed);
     } else if (!duel) {
-      glow(c, '#fff3b4c4', 400, -229, 57);
-      for (let i = 0; i < 15; i++) {
-        const v = (time * 1.2 + i * 0.238) % 1;
-        const dx = cos(i * 23) * 101, dy = sin(i * 23) * 98;
-        line(c, '#ffe292', (1 - v) * 3, 400 + dx * v, -229 + dy * v, 400 + dx * v * 1.13, -229 + dy * v * 1.13);
+      glow(c, '#fcdd8dbd', 120, -68, 20);
+      stroke(c, '#fffacc', 1, 110, -68, 130, -68);
+      stroke(c, white, 1, 120, -76, 120, -60);
+      for (let i = 0; i < 18; i++) {
+        const v = (time * 1.3 + i * 0.23) % 1;
+        box(c, i % 2 ? gold : white, 120 + cos(i * 24) * v * 27, -68 + sin(i * 24) * v * 24, 2 - v);
       }
     }
-    if (!this.reduce) {
-      for (let i = 0; i < 21; i++) {
-        const t = time + 10;
-        const x = ((i * 233 + t * (25 + i * 2)) % 930) - 80;
-        const y = ((i * 173 + t * (28 + i)) % 660) - 626 + 13 * sin(i * 5 + time);
-        maple(c, x, y, 0.3 + (i % 4) * 0.19, time * 2.3 + i, i % 3 ? '#e34730' : '#ff9b52');
-      }
-    }
+    c.restore();
+    const out = this.output;
+    out.drawImage(c.canvas, 0, 0, out.canvas.width, out.canvas.height);
   }
 }

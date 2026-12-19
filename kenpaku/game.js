@@ -1,15 +1,17 @@
 import { beat, countIn, Duel, end, finale, goal, notes } from './score.js';
 import { Music } from './music.js';
 import { Stage } from './stage.js';
+import { logo } from './logo.js';
 
 const $ = selector => document.querySelector(selector);
+logo($('#logo'));
 const stage = new Stage($('#stage'), $('header'), $('#panel'));
 const rail = $('#rail');
 const c = rail.getContext('2d');
 const music = new Music();
 const options = $('#options');
 const pads = document.querySelectorAll('[data-move]');
-const colors = { 弾: '#79f4ff', 斬: '#ff8265' };
+const colors = { 弾: '#50ffff', 斬: '#ff6587' };
 const rests = Array.from({ length: finale / beat }, (_, i) => i * beat)
   .filter(time => !notes.some(note => note.time === time));
 $('.gauge').style.setProperty('--goal', `${goal}%`);
@@ -53,20 +55,20 @@ function drawRail(time) {
   c.clearRect(0, 0, railWidth, railHeight);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillStyle = '#203349';
+  c.fillStyle = '#484775';
   c.fillRect(target, y - 1, railWidth, 2);
   const pulse = Math.max(0, 1 - Math.abs(time / beat - Math.round(time / beat)) * 4);
   for (let i = Math.ceil(time / beat); i <= time / beat + 4; i++) {
     const x = xAt(i * beat);
-    c.fillStyle = '#8da6b7';
-    c.fillRect(x - 1, y - radius * 1.43, 2, 6);
-    c.fillRect(x - 1, y + radius * 1.43 - 6, 2, 6);
+    c.fillStyle = '#8f96da';
+    c.fillRect(x - 2, y - radius * 1.43, 4, 5);
+    c.fillRect(x - 2, y + radius * 1.43 - 5, 4, 5);
     if (i < 0) circle(x, y, 4, '#ffd8a0', 2);
   }
   const color = colors[duel.next?.kind] || '#fbd598';
   circle(target, y, radius * (1.57 + pulse * 0.19), color + '73', 1.5);
-  circle(target, y, radius * 1.34, '#ffe6aa', 2 + pulse * 2, '#0d1b2e');
-  c.font = `bold ${radius * 0.76}px sans-serif`;
+  circle(target, y, radius * 1.34, '#ffea9b', 2 + pulse * 2, '#10142e');
+  c.font = `bold ${radius * 0.8}px sans-serif`;
   c.setLineDash([3, 4]);
   for (const t of rests) {
     const x = xAt(t);
@@ -76,19 +78,19 @@ function drawRail(time) {
     c.fillText('休', x, y + 1);
   }
   c.setLineDash([]);
-  c.font = `900 ${radius * 1.2}px serif`;
+  c.font = `900 ${radius * 1.2}px sans-serif`;
   for (let i = duel.index; i < notes.length; i++) {
     const { time: at, kind } = notes[i];
     const x = xAt(at);
     if (x > railWidth + radius * 1.4) break;
     const tint = colors[kind];
     if (kind === '弾') {
-      circle(x, y, radius, tint, 2.5, '#113c51');
+      circle(x, y, radius, tint, 2.5, '#0a2d4d');
     } else {
       c.save();
       c.translate(x, y);
       c.rotate(Math.PI / 4);
-      c.fillStyle = '#562026';
+      c.fillStyle = '#410e30';
       c.strokeStyle = tint;
       c.lineWidth = 2.5;
       const r = radius * 0.88;
