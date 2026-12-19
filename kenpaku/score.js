@@ -3,7 +3,7 @@ export const beat = 60 / BPM;
 export const countIn = 4;
 export const goal = 70;
 
-// 八分音符ごとに、低音の基音・シンセの主旋律・剣のパート（弾く／斬る）を重ねる。
+// BLACK CHROME の小節ごとの基音、八分音符ごとの剣戟音の音高と操作。
 export const bars = [
   [38, 'd.d...a.', '弾.弾...斬.'],
   [34, 'g.g...d.', '弾.弾...斬.'],
@@ -35,7 +35,7 @@ export const bars = [
   [38, 'D.......', '斬.......'],
 ];
 
-export const pitch = { d: 62, e: 63, f: 65, g: 67, a: 69, b: 70, c: 72, D: 74, E: 75, F: 77, G: 79 };
+export const pitch = { d: 62, e: 64, f: 65, g: 67, a: 69, b: 70, c: 72, D: 74, E: 76, F: 77, G: 79 };
 export const notes = bars.flatMap(([, melody, moves], bar) =>
   [...moves].flatMap((kind, i) => kind === '.' ? [] : [{
     kind, time: (bar * 4 + i / 2) * beat, key: pitch[melody[i]],

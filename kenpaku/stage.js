@@ -1,4 +1,4 @@
-import { beat, finale } from './score.js';
+import { beat, finale } from './score.js?v=3';
 import { box, glow, sprite, stroke } from './pixels.js';
 import { city } from './city.js';
 
@@ -332,6 +332,7 @@ export class Stage {
     this.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const observer = new ResizeObserver(() => {
       const { width, height, top } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
       const bottom = width < canvas.parentElement.clientWidth * 0.8 ? height : panel.getBoundingClientRect().top - top;
       const ground = bottom - Math.min(32, width * 0.072);
       const room = Math.max(60, ground - header.getBoundingClientRect().bottom + top);

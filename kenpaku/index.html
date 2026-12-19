@@ -12,8 +12,8 @@
   <meta property="og:image" content="https://horiyuto.github.io/games/assets/kenpaku.webp">
   <meta property="og:image:alt" content="雨のネオン街と鳥居を背に、青と朱の侍が刀を交えるドット絵">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2308091c' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ff3689' d='M2 2h12v2h-2v2h-2v2H7V6h2V5h1V4H2z'/%3E%3Cpath fill='%232af6ff' d='M14 14H2v-2h2v-2h2V8h3v2H7v1H6v1h8z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="game.js"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script type="module" src="game.js?v=3"></script>
 </head>
 <body>
   <main>
@@ -32,7 +32,7 @@
         <div class="stats">
           <div id="phase"></div>
           <div class="combo"><b id="combo">0</b> 連</div>
-          <button id="pause" aria-label="一時停止"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg></button>
+          <button id="pause" aria-label="一時停止"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg><span hidden>中止</span></button>
         </div>
         <div class="gauge"><div id="fill"></div></div>
         <div class="stats sub"><span>剣気 <b id="score">0</b> %</span><span id="goal"></span><span id="clock"></span></div>
@@ -58,7 +58,9 @@
       </section>
       <section id="play" aria-label="演奏" hidden>
         <div id="hint"></div>
-        <canvas id="rail" aria-label="右から来る印が左の輪に重なる拍で入力。休は何も押さない"></canvas>
+        <div id="rail" role="img" aria-label="右から来る印が左の輪に重なる拍で入力。休は何も押さない">
+          <span class="target"></span>
+        </div>
         <div class="pads">
           <button class="guard" data-move="弾" aria-keyshortcuts="F"><span>弾く</span><kbd>F</kbd></button>
           <button class="slash" data-move="斬" aria-keyshortcuts="J"><span>斬る</span><kbd>J</kbd></button>

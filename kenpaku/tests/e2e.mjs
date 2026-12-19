@@ -16,6 +16,16 @@ const center = selector => page.eval(`(() => {
   return [x + width / 2, y + height / 2];
 })()`);
 const tap = async selector => page.tap(...await center(selector));
+const notePosition = index => page.eval(`(() => {
+  const lane = document.querySelector('#rail').getBoundingClientRect();
+  const note = document.querySelectorAll('#rail .token')[${index}];
+  const rect = note.getBoundingClientRect();
+  if (!rect.width || !rect.height || note.textContent !== '${notes[index].kind}' ||
+      !note.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))) {
+    throw Error('note not visible: ${index}');
+  }
+  return (rect.x + rect.width / 2 - lane.x) / lane.width;
+})()`);
 const waitForBeat = (time, code = '') => page.eval(`new Promise((resolve,reject) => {
   const deadline = performance.now() + 6000;
   function tick() {
@@ -44,6 +54,17 @@ try {
   }
   // Observe Web Audio scheduling without replacing the audio clock, rendering or game logic.
   await page.beforeLoad(`
+    // The lane must not rely on a resize notification after #play loses hidden.
+    window.ResizeObserver = class extends ResizeObserver {
+      observe(node) { if (node.id !== 'rail') super.observe(node); }
+    };
+    let release;
+    const resume = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = function() {
+      const running = resume.call(this);
+      AudioContext.prototype.resume = resume;
+      return running.then(() => new Promise(resolve => release = resolve));
+    };
     const tracks = [];
     let hits = 0;
     const start = AudioBufferSourceNode.prototype.start;
@@ -82,8 +103,42 @@ try {
   await capture('title');
   assert.equal(await page.eval('tracks.length'), 0);
   await tap('#start');
+  await page.waitFor('!!release');
+  await page.eval(`document.querySelector('main').hidden = true`);
+  await sleep(100);
+  await page.eval(`document.querySelector('main').hidden = false`);
+  await page.emulate({ width: 320, height: 360, mobile: true, touch: true, dpr: 2 });
+  await sleep(150);
+  assert.equal(await page.eval('document.querySelector("#hint").innerText'), '音声を準備中…');
+  await tap('.pads .guard');
+  await tap('.pads .slash');
+  assert.equal(await page.eval('tracks.length + hits'), 0);
+  await tap('#pause');
+  await page.waitFor('!document.querySelector("#home").hidden');
+  await page.eval('release()');
+  await page.emulate({ width: 320, height: 568, mobile: true, touch: true, dpr: 2 });
+  await sleep(150);
+  assert.equal(await page.eval('tracks.length'), 0);
+  await tap('#start');
   await page.waitFor('tracks.length === 1 && !document.querySelector("#play").hidden', 8000);
   assert.equal(await page.eval('tracks[0].node.context.state'), 'running');
+  // Use the browser-decoded track, including any encoder padding.
+  for (const downbeat of [16, 64, 96]) {
+    assert.equal(notes.find(n => n.time === downbeat * beat)?.kind, '斬');
+    const [silence, attack] = await page.eval(`(() => {
+      const track = tracks[0].node.buffer;
+      const audio = track.getChannelData(0);
+      const at = Math.round(${(downbeat + countIn) * beat} * track.sampleRate);
+      const peak = (from, to) => audio.subarray(at + from * track.sampleRate, at + to * track.sampleRate)
+        .reduce((v, x) => Math.max(v, Math.abs(x)), 0);
+      return [peak(-0.32, -0.03), peak(0, 0.015)];
+    })()`);
+    assert.ok(silence < 0.001 && attack > 0.48, `drop ${downbeat}: ${silence} → ${attack}`);
+  }
+  await waitForBeat(-2.8 * beat);
+  assert.ok(await notePosition(0) > 0.7);
+  await waitForBeat(-0.5 * beat);
+  assert.ok(await notePosition(0) < 0.32);
   const keys = { 弾: await center('.pads .guard'), 斬: await center('.pads .slash') };
   for (const [index, note] of notes.entries()) {
     if (index === 3) {
@@ -96,6 +151,11 @@ try {
       await page.waitFor('tracks.length === 2');
       const offset = await page.eval('tracks[1].offset');
       assert.ok(Math.abs(offset - countIn * beat - before) < 0.02, `stop ${before}, resume ${offset - countIn * beat}`);
+      assert.ok(await notePosition(index) < 0.6);
+    }
+    if (index === 2) {
+      await waitForBeat(note.time - beat);
+      assert.ok(await notePosition(index) < 0.45);
     }
     await waitForBeat(note.time - 0.012);
     await page.tap(...keys[note.kind]);
@@ -114,6 +174,8 @@ try {
   await page.click(...await center('#retry'));
   await page.waitFor('tracks.length === 3');
   assert.equal(await page.eval('document.querySelector("#score").innerText'), '0');
+  await waitForBeat(-2.8 * beat);
+  assert.ok(await notePosition(0) > 0.7);
   for (const [i, key, delta, expect] of [[0, 'f', -0.09, '良・早い'], [1, 'f', 0.08, '良・遅い'], [2, 'j', 0, '極'], [3, 'j', 0, '逆の手']]) {
     const code = `Key${key.toUpperCase()}`;
     // For the narrow early/late windows, avoid a DevTools round-trip between clock read and keydown.

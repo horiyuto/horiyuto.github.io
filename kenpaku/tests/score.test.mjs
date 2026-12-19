@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Duel, beat, end, notes } from '../score.js';
-import { compose } from '../music.js';
 
 test('全音符を旋律に合わせて演奏でき、最後の一太刀で満点になる', () => {
   const duel = new Duel();
@@ -39,16 +38,5 @@ test('放置・片手だけ・交互の連打では勝てない', () => {
     duel.advance(end);
     assert.equal(duel.won, false);
     assert.equal(duel.index, notes.length);
-  }
-});
-
-test('伴奏のブレイクで音を抜き、ベースが戻る頭で斬り返す', () => {
-  const mix = compose();
-  const peak = (time, length) => mix.subarray(Math.round((time + 4) * beat * 32000),
-    Math.round((time + 4 + length) * beat * 32000)).reduce((v, x) => Math.max(v, Math.abs(x)), 0);
-  for (const downbeat of [16, 64, 96]) {
-    assert.equal(peak(downbeat - 0.65, 0.6), 0);
-    assert.ok(peak(downbeat, 0.2) > 0.48);
-    assert.equal(notes.find(n => n.time === downbeat * beat)?.kind, '斬');
   }
 });

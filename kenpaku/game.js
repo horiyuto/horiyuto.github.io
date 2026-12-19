@@ -1,19 +1,17 @@
-import { beat, countIn, Duel, end, finale, goal, notes } from './score.js';
-import { Music } from './music.js';
-import { Stage } from './stage.js';
+import { beat, countIn, Duel, end, finale, goal, notes } from './score.js?v=3';
+import { Music } from './music.js?v=3';
+import { Stage } from './stage.js?v=3';
 import { logo } from './logo.js';
 
 const $ = selector => document.querySelector(selector);
 logo($('#logo'));
 const stage = new Stage($('#stage'), $('header'), $('#panel'));
 const rail = $('#rail');
-const c = rail.getContext('2d');
+const target = $('#rail .target');
 const music = new Music();
 const options = $('#options');
 const pads = document.querySelectorAll('[data-move]');
 const colors = { 弾: '#50ffff', 斬: '#ff6587' };
-const rests = Array.from({ length: finale / beat }, (_, i) => i * beat)
-  .filter(time => !notes.some(note => note.time === time));
 $('.gauge').style.setProperty('--goal', `${goal}%`);
 $('#goal').textContent = `${goal}%で勝利`;
 
@@ -21,92 +19,51 @@ let mode = 'home';
 let duel;
 let frozen;
 let pauseOffset;
-let starting = false;
-let railWidth, railHeight;
+let preparation;
+let lastTime, lastTick;
 
-new ResizeObserver(([entry]) => {
-  railWidth = entry.contentRect.width;
-  railHeight = entry.contentRect.height;
-  const scale = Math.min(2, devicePixelRatio);
-  rail.width = Math.round(railWidth * scale);
-  rail.height = Math.round(railHeight * scale);
-  c.setTransform(scale, 0, 0, scale, 0, 0);
-}).observe(rail);
-
-function circle(x, y, r, color, width, fill) {
-  c.beginPath();
-  c.arc(x, y, r, 0, Math.PI * 2);
-  if (fill) {
-    c.fillStyle = fill;
-    c.fill();
-  }
-  c.strokeStyle = color;
-  c.lineWidth = width;
-  c.stroke();
+function fitScreen() {
+  const viewport = window.visualViewport;
+  $('main').style.height = viewport?.scale === 1 && viewport.height ? `${viewport.height}px` : '';
 }
+window.visualViewport?.addEventListener('resize', fitScreen);
+fitScreen();
+
+// Position in percentages so the lane works even before the first visible resize.
+const markers = [];
+function marker(at, className, label = '', index = Infinity) {
+  const node = document.createElement('i');
+  node.className = className;
+  node.textContent = label;
+  node.hidden = true;
+  rail.append(node);
+  markers.push({ at, node, index });
+}
+for (let i = -countIn; i <= finale / beat; i++) {
+  marker(i, i < 0 ? 'tick count' : 'tick');
+  if (i >= 0 && !notes.some(note => note.time === i * beat)) marker(i, 'rest', '休');
+}
+notes.forEach(({ time, kind }, index) => {
+  marker(time / beat, kind === '弾' ? 'token guard' : 'token slash', kind, index);
+});
 
 function drawRail(time) {
-  if (!railWidth) return;
-  const y = railHeight / 2;
-  const radius = Math.min(y * 0.48, railWidth * 0.051);
-  const target = radius * 2.18;
-  const step = (railWidth - target) / 3.38;
-  const xAt = t => target + (t - time) / beat * step;
-  c.clearRect(0, 0, railWidth, railHeight);
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillStyle = '#484775';
-  c.fillRect(target, y - 1, railWidth, 2);
-  const pulse = Math.max(0, 1 - Math.abs(time / beat - Math.round(time / beat)) * 4);
-  for (let i = Math.ceil(time / beat); i <= time / beat + 4; i++) {
-    const x = xAt(i * beat);
-    c.fillStyle = '#8f96da';
-    c.fillRect(x - 2, y - radius * 1.43, 4, 5);
-    c.fillRect(x - 2, y + radius * 1.43 - 5, 4, 5);
-    if (i < 0) circle(x, y, 4, '#ffd8a0', 2);
-  }
-  const color = colors[duel.next?.kind] || '#fbd598';
-  circle(target, y, radius * (1.57 + pulse * 0.19), color + '73', 1.5);
-  circle(target, y, radius * 1.34, '#ffea9b', 2 + pulse * 2, '#10142e');
-  c.font = `bold ${radius * 0.8}px sans-serif`;
-  c.setLineDash([3, 4]);
-  for (const t of rests) {
-    const x = xAt(t);
-    if (x < 0 || x > railWidth + radius) continue;
-    circle(x, y, radius * 0.69, '#94a6b8', 1, '#0a1322');
-    c.fillStyle = '#b9c4d5';
-    c.fillText('休', x, y + 1);
-  }
-  c.setLineDash([]);
-  c.font = `900 ${radius * 1.2}px sans-serif`;
-  for (let i = duel.index; i < notes.length; i++) {
-    const { time: at, kind } = notes[i];
-    const x = xAt(at);
-    if (x > railWidth + radius * 1.4) break;
-    const tint = colors[kind];
-    if (kind === '弾') {
-      circle(x, y, radius, tint, 2.5, '#0a2d4d');
-    } else {
-      c.save();
-      c.translate(x, y);
-      c.rotate(Math.PI / 4);
-      c.fillStyle = '#410e30';
-      c.strokeStyle = tint;
-      c.lineWidth = 2.5;
-      const r = radius * 0.88;
-      c.fillRect(-r, -r, r * 2, r * 2);
-      c.strokeRect(-r, -r, r * 2, r * 2);
-      c.restore();
-    }
-    c.fillStyle = tint;
-    c.fillText(kind, x, y + 1);
+  const position = time / beat;
+  const pulse = Math.max(0, 1 - Math.abs(position - Math.round(position)) * 4);
+  target.style.color = colors[duel.next?.kind] || '#fbd598';
+  target.style.borderWidth = `${2 + pulse * 2}px`;
+  for (const { at, node, index } of markers) {
+    const ahead = at - position;
+    const hidden = index < duel.index || ahead < -0.5 || ahead > 3.7;
+    if (hidden !== node.hidden) node.hidden = hidden;
+    if (!hidden) node.style.left = `${11 + ahead * 26}%`;
   }
 }
 
 function screen(name) {
   mode = name;
   for (const id of ['home', 'intro']) $('#' + id).hidden = name !== 'home';
-  for (const id of ['hud', 'play']) $('#' + id).hidden = name !== 'playing';
+  for (const id of ['hud', 'play']) $('#' + id).hidden = name !== 'playing' && name !== 'loading';
   for (const id of ['finish', 'result']) $('#' + id).hidden = name !== 'result';
 }
 
@@ -170,6 +127,16 @@ function finish() {
 function frame(now) {
   if (mode === 'playing') {
     const time = music.time;
+    if (Number.isFinite(time) && time !== lastTime) {
+      lastTick = now;
+      lastTime = time;
+    }
+    if (!Number.isFinite(time) || now - lastTick > 1500) {
+      pause();
+      text('menuTitle', '音が止まりました。再開をタップ');
+      requestAnimationFrame(frame);
+      return;
+    }
     const countdown = frozen == null ? 0 : Math.max(0, frozen - time);
     if (!countdown) {
       frozen = null;
@@ -181,7 +148,7 @@ function frame(now) {
       hud(frozen ?? time, countdown);
       stage.draw(frozen ?? time, duel);
     }
-  } else if (mode === 'home') {
+  } else if (mode === 'home' || mode === 'loading') {
     stage.draw(now / 1000, null);
   } else {
     stage.draw(mode === 'paused' ? frozen : end, duel);
@@ -190,32 +157,55 @@ function frame(now) {
 }
 
 async function start(resuming = false) {
-  if (starting) return;
-  starting = true;
+  if (preparation) return;
+  preparation = new AbortController();
+  const { signal } = preparation;
+  const timer = setTimeout(() => preparation.abort(), 15000);
   $('#error').hidden = true;
-  const button = resuming ? $('#resume') : mode === 'result' ? $('#retry') : $('#start');
-  button.disabled = true;
+  if (resuming) options.close();
+  else duel = new Duel();
+  frozen = resuming ? pauseOffset - music.delay : null;
+  screen('loading');
+  hud(frozen ?? -countIn * beat, 0);
+  text('judge', '');
+  text('hint', '音声を準備中…');
+  $('#hint').style.color = '#fff4d8';
+  $('#pause svg').setAttribute('hidden', '');
+  $('#pause span').hidden = false;
+  $('#pause').setAttribute('aria-label', '中止');
   try {
-    await music.unlock(pause);
-    if (document.hidden) return;
+    await music.unlock(pause, signal);
+    if (document.hidden || signal.aborted) return;
     if (resuming) {
-      frozen = pauseOffset - music.delay;
       music.start(pauseOffset, 2 * beat);
-      options.close();
     } else {
-      duel = new Duel();
-      frozen = null;
       music.start();
     }
+    lastTime = frozen ?? -countIn * beat;
+    lastTick = performance.now();
     screen('playing');
     hud(frozen ?? music.time, resuming ? 2 * beat : 0);
   } catch (error) {
+    if (signal.reason === 'cancel') return;
+    preparation.abort();
     console.error('音声を開始できませんでした', error);
-    text('error', '音声を開始できませんでした。ブラウザの音声設定をご確認ください。');
-    $('#error').hidden = false;
+    if (resuming) text('menuTitle', '音声エラー。もう一度再開をタップ');
+    else {
+      text('error', '音声を読み込めませんでした。通信・音声設定を確認して、もう一度「開戦」を押してください。');
+      $('#error').hidden = false;
+    }
   } finally {
-    starting = false;
-    button.disabled = false;
+    clearTimeout(timer);
+    preparation = null;
+    $('#pause svg').removeAttribute('hidden');
+    $('#pause span').hidden = true;
+    $('#pause').setAttribute('aria-label', '一時停止');
+    if (mode === 'loading') {
+      if (resuming) {
+        mode = 'paused';
+        options.showModal();
+      } else screen('home');
+    }
   }
 }
 
@@ -227,11 +217,16 @@ function menu(paused) {
 }
 
 function pause() {
+  if (mode === 'loading') {
+    preparation.abort('cancel');
+    return;
+  }
   if (mode !== 'playing') return;
   if (frozen == null) {
-    pauseOffset = Math.max(-countIn * beat, music.time + music.delay);
-    frozen = pauseOffset - music.delay;
+    const time = music.time;
+    pauseOffset = Math.max(-countIn * beat, (Number.isFinite(time) ? time : lastTime) + music.delay);
   }
+  frozen = pauseOffset - music.delay;
   mode = 'paused';
   music.stop();
   menu(true);
