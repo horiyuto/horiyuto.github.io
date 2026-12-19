@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>horiyuto の制作物</title>
+  <title>horiyuto / works</title>
   <meta name="description" content="horiyutoが作ったゲーム、音楽ツール、学習サイトのまとめ。どれもブラウザですぐ見られます。">
-  <meta property="og:title" content="horiyuto の制作物">
+  <meta property="og:title" content="horiyuto / works">
   <meta property="og:description" content="ゲーム、音楽ツール、学習サイトのまとめ。どれもブラウザですぐ見られます。">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ja_JP">
@@ -14,33 +14,75 @@
   <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWklEQVR42mNkwAP+3w77D2Mzqq5ixKaGiYFCQDsDkJ2PjU81FzDiMnngw0DT7i1WNoYBuOKXKP+rrmJkgjFINQimnpFQ9OHTPAhTIrFpAlkdCzH+JNoCclwAAMoiKSRR440NAAAAAElFTkSuQmCC">
   <style>
     body {
-      max-width: 42rem;
+      max-width: 46rem;
       margin: 0 auto;
-      padding: 1rem;
-      line-height: 1.6;
+      padding: 0 1.25rem 3rem;
+      font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+      line-height: 1.75;
     }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0d1117; color: #f0f6fc }
+      a { color: #4493f8 }
+    }
+    header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem }
+    header { justify-content: space-between; padding: 1.25rem 0; font-size: 1.125rem }
+    nav { font-size: .9375rem }
+    nav a { color: inherit; padding: .4rem 0; text-decoration: none }
+    nav a:hover { text-decoration: underline }
+    a { text-underline-offset: .2em }
+    h1, h2, p, ul { margin: 0 }
+    .intro { padding: clamp(2rem, 5vw, 3rem) 0; border-block: 1px solid #d97732 }
+    h1 { font-size: clamp(1.5rem, 6.6vw, 2.25rem); line-height: 1.4; margin-bottom: .75rem }
+    h2 { margin: 2.25rem 0 .75rem; font-size: 1.375rem; scroll-margin-top: 1rem }
+    ul { padding: 0; list-style: none }
+    li + li { margin-top: 1.25rem }
+    li a { font-size: 1.125rem; font-weight: 600 }
+    li p { margin-top: .25rem }
+    footer { margin-top: 3rem; font-size: .9375rem }
   </style>
 </head>
 <body>
-  <h1>horiyuto の制作物</h1>
-  <p>作ったゲーム、音楽ツール、学習サイトのまとめです。どれもブラウザですぐ見られます。</p>
+  <header>
+    <strong>horiyuto / works</strong>
+    <nav aria-label="制作物のカテゴリー">
+      <a href="#games">ゲーム</a>
+      <a href="#music">音楽</a>
+      <a href="#learning">学習</a>
+    </nav>
+  </header>
   <main>
+    <div class="intro">
+      <h1>こんにちは、<wbr>horiyutoです。</h1>
+      <p>ゲームや音楽ツール、数学・物理の学習サイトを作っています。どれもブラウザで試せます。</p>
+    </div>
     <h2 id="games">ゲーム</h2>
     <ul>
-      <li><a href="/games/">ゲームコレクション</a>：フライト、レース、パズル、漢字クイズなど全10本。スマホ・PCで無料で遊べます。</li>
+      <li>
+        <a href="/games/">ゲームコレクション</a>
+        <p>フライト、レース、パズル、漢字クイズなど全10本。スマホ・PCで無料で遊べます。</p>
+      </li>
     </ul>
     <h2 id="music">音楽</h2>
     <ul>
-      <li><a href="https://horiyuto.github.io/chord-roulette/">コードルーレット</a>：歌いたくなるコード進行とリズムをランダムに提案。気に入ったループでコード譜も書けます。</li>
-      <li><a href="/pro800/">PRO-800 パネルエディタ</a>：シンセ「PRO-800」をUSBでつなぎ、つまみの位置をブラウザで確認・操作できます（PC向け）。</li>
+      <li>
+        <a href="https://horiyuto.github.io/chord-roulette/">コードルーレット</a>
+        <p>歌いたくなるコード進行とリズムをランダムに提案。気に入ったループでコード譜も書けます。</p>
+      </li>
+      <li>
+        <a href="/pro800/">PRO-800 パネルエディタ</a>
+        <p>シンセ「PRO-800」をUSBでつなぎ、つまみの位置をブラウザで確認・操作できます（PC向け）。</p>
+      </li>
     </ul>
     <h2 id="learning">学習</h2>
     <ul>
-      <li><a href="https://horiyuto.github.io/science-simulations/">動かして学ぶ理系</a>（開発中）：大学以上の数学・物理を、手で動かせるシミュレーションで学ぶサイトです。</li>
+      <li>
+        <a href="https://horiyuto.github.io/science-simulations/">動かして学ぶ理系</a>（開発中）
+        <p>大学以上の数学・物理を、手で動かせるシミュレーションで学ぶサイトです。</p>
+      </li>
     </ul>
   </main>
   <footer>
-    <p><a href="https://github.com/horiyuto">GitHub: horiyuto</a></p>
+    <a href="https://github.com/horiyuto">GitHub: horiyuto</a>
   </footer>
 </body>
 </html>
