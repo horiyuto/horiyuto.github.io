@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101126">
+  <meta name="theme-color" content="#ffffff">
   <title>horiyuto の制作物</title>
   <meta name="description" content="horiyutoが作ったゲーム、音楽ツール、学習サイトのまとめ。どれもブラウザですぐ見られます。">
   <meta property="og:title" content="horiyuto の制作物">
@@ -14,108 +14,43 @@
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWklEQVR42mNkwAP+3w77D2Mzqq5ixKaGiYFCQDsDkJ2PjU81FzDiMnngw0DT7i1WNoYBuOKXKP+rrmJkgjFINQimnpFQ9OHTPAhTIrFpAlkdCzH+JNoCclwAAMoiKSRR440NAAAAAElFTkSuQmCC">
   <style>
-    :root { color-scheme:dark; --night:#101126; --card:#1d1e3b; --line:#373859; --paper:#faf9ff; --gold:#ffdf73; --muted:#c3c6df }
-    * { box-sizing:border-box }
+    :root { color-scheme:light }
     body {
-      margin:0; background:var(--night); color:var(--paper); line-height:1.7;
-      font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+      box-sizing:border-box; min-width:200px; max-width:980px; margin:0 auto; padding:45px;
+      background:#ffffff; color:#1f2328; font-size:16px; line-height:1.5; word-wrap:break-word;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif,"Apple Color Emoji","Segoe UI Emoji";
     }
-    h1,h2,h3,p,ul { margin:0; padding:0 }
-    a { color:inherit; text-decoration:none }
-    :focus-visible { outline:3px solid #76efff; outline-offset:4px }
-    .shell { max-width:720px; margin:auto; padding:48px 24px 32px }
-    header { margin-bottom:36px }
-    .logo { font:900 14px/1.2 Consolas,monospace; letter-spacing:.15em; color:var(--gold) }
-    h1 { font-size:clamp(28px,6vw,38px); font-weight:900; line-height:1.35; margin:10px 0 8px }
-    .lead { color:var(--muted); font-size:15px }
-    section { margin-top:32px }
-    h2 { font-size:14px; letter-spacing:.12em; color:var(--muted); margin-bottom:10px }
-    ul { list-style:none; display:grid; gap:12px }
-    .item {
-      display:flex; align-items:center; gap:16px; padding:16px 18px;
-      background:var(--card); border:1px solid var(--line); border-radius:12px;
-    }
-    .text { flex:1; min-width:0 }
-    h3 { font-size:18px; font-weight:800; line-height:1.5 }
-    .tag { display:inline-block; margin-left:8px; padding:0 8px; font-size:12px; font-weight:700; color:var(--night); background:var(--muted); border-radius:20px; vertical-align:2px }
-    .text p { color:#cecee5; font-size:14px; margin-top:2px }
-    .go { flex:none; color:var(--gold); font-size:14px; font-weight:800; white-space:nowrap }
-    .go::after { content:" →" }
-    .featured { border-color:#6d5fb6; background:#24234a }
-    footer { margin-top:44px; text-align:center; color:#979bc2; font-size:13px }
-    footer a { text-decoration:underline; text-underline-offset:3px }
-    @media(hover:hover) {
-      .item:hover { border-color:var(--gold) }
-      footer a:hover { color:var(--paper) }
-    }
-    @media(max-width:520px) {
-      .shell { padding:32px 16px 24px }
-      .item { flex-direction:column; align-items:flex-start; gap:8px; padding:14px 16px }
-      h3 { font-size:17px }
-    }
+    h1,h2 { margin:24px 0 16px; padding-bottom:.3em; border-bottom:1px solid #d1d9e0b3; font-weight:600; line-height:1.25 }
+    h1 { margin-top:0; font-size:2em }
+    h2 { font-size:1.5em }
+    p,ul { margin:0 0 16px }
+    ul { padding-left:2em }
+    li+li { margin-top:.25em }
+    a { color:#0969da; text-decoration:none }
+    a:hover { text-decoration:underline }
+    @media(max-width:767px) { body { padding:15px } }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <p class="logo">HORIYUTO</p>
-      <h1>horiyuto の制作物</h1>
-      <p class="lead">作ったゲーム、音楽ツール、学習サイトのまとめです。どれもブラウザですぐ見られます。</p>
-    </header>
-    <main>
-      <section aria-labelledby="games">
-        <h2 id="games">ゲーム</h2>
-        <ul>
-          <li>
-            <a class="item featured" href="/games/">
-              <div class="text">
-                <h3>ゲームコレクション</h3>
-                <p>フライト、レース、パズル、漢字クイズなど全10本。スマホ・PCで無料で遊べます。</p>
-              </div>
-              <span class="go">一覧を見る</span>
-            </a>
-          </li>
-        </ul>
-      </section>
-      <section aria-labelledby="music">
-        <h2 id="music">音楽</h2>
-        <ul>
-          <li>
-            <a class="item" href="https://horiyuto.github.io/chord-roulette/">
-              <div class="text">
-                <h3>コードルーレット</h3>
-                <p>歌いたくなるコード進行とリズムをランダムに提案。気に入ったループでコード譜も書けます。</p>
-              </div>
-              <span class="go">開く</span>
-            </a>
-          </li>
-          <li>
-            <a class="item" href="/pro800/">
-              <div class="text">
-                <h3>PRO-800 パネルエディタ</h3>
-                <p>シンセ「PRO-800」をUSBでつなぎ、つまみの位置をブラウザで確認・操作できます（PC向け）。</p>
-              </div>
-              <span class="go">開く</span>
-            </a>
-          </li>
-        </ul>
-      </section>
-      <section aria-labelledby="learning">
-        <h2 id="learning">学習</h2>
-        <ul>
-          <li>
-            <a class="item" href="https://horiyuto.github.io/science-simulations/">
-              <div class="text">
-                <h3>動かして学ぶ理系<span class="tag">開発中</span></h3>
-                <p>大学以上の数学・物理を、手で動かせるシミュレーションで学ぶサイトです。</p>
-              </div>
-              <span class="go">開く</span>
-            </a>
-          </li>
-        </ul>
-      </section>
-    </main>
-    <footer><a href="https://github.com/horiyuto">GitHub: horiyuto</a></footer>
-  </div>
+  <h1>horiyuto の制作物</h1>
+  <p>作ったゲーム、音楽ツール、学習サイトのまとめです。どれもブラウザですぐ見られます。</p>
+  <main>
+    <h2>ゲーム</h2>
+    <ul>
+      <li><a href="/games/">ゲームコレクション</a>：フライト、レース、パズル、漢字クイズなど全10本。スマホ・PCで無料で遊べます。</li>
+    </ul>
+    <h2>音楽</h2>
+    <ul>
+      <li><a href="https://horiyuto.github.io/chord-roulette/">コードルーレット</a>：歌いたくなるコード進行とリズムをランダムに提案。気に入ったループでコード譜も書けます。</li>
+      <li><a href="/pro800/">PRO-800 パネルエディタ</a>：シンセ「PRO-800」をUSBでつなぎ、つまみの位置をブラウザで確認・操作できます（PC向け）。</li>
+    </ul>
+    <h2>学習</h2>
+    <ul>
+      <li><a href="https://horiyuto.github.io/science-simulations/">動かして学ぶ理系</a>（開発中）：大学以上の数学・物理を、手で動かせるシミュレーションで学ぶサイトです。</li>
+    </ul>
+  </main>
+  <footer>
+    <p><a href="https://github.com/horiyuto">GitHub: horiyuto</a></p>
+  </footer>
 </body>
 </html>
