@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080f1f">
+  <title>月下の剣拍｜剣戟リズムゲーム</title>
+  <meta name="description" content="弾く、弾く、一拍休んで斬り返す。エレクトロに合わせて刀を交える、二つのボタンのリズム決闘。">
+  <meta property="og:title" content="月下の剣拍｜剣戟リズムゲーム">
+  <meta property="og:image" content="https://horiyuto.github.io/games/assets/kenpaku.webp">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2308101d'/%3E%3Cpath fill='%23ffe1a8' d='M21 4A13 13 0 1 0 28 20A11 11 0 0 1 21 4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+  <main>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <header>
+      <div id="home">
+        <nav>
+          <a href="/games/"><span aria-hidden="true">‹</span> ゲーム一覧</a>
+          <svg class="crest" viewBox="0 0 44 44" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="22" cy="22" r="20"/>
+            <path fill="currentColor" d="M26 7A15 15 0 1 0 37 24A13 13 0 0 1 26 7Z"/>
+            <path d="M6 39 37 6 30 17Z" fill="currentColor"/>
+          </svg>
+          <button id="tune"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true">
+            <path d="M2 7h6m5 0h9M2 17h10m5 0h5"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>
+          </svg>音ずれ調整</button>
+        </nav>
+        <h1>月下<small>の</small>剣拍<span aria-hidden="true">音戯</span></h1>
+        <div class="rule">げっかのけんぱく</div>
+      </div>
+      <div id="hud" hidden>
+        <div class="stats">
+          <div id="phase"></div>
+          <div class="combo"><b id="combo">0</b> 連</div>
+          <button id="pause" aria-label="一時停止"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg></button>
+        </div>
+        <div class="gauge"><div id="fill"></div></div>
+        <div class="stats sub"><span>剣気 <b id="score">0</b> %</span><span id="goal"></span><span id="clock"></span></div>
+        <div id="judge" role="status"></div>
+      </div>
+      <div id="finish" hidden>
+        <div class="rule">勝 負 あ り</div>
+        <h2 id="verdict"></h2>
+      </div>
+    </header>
+    <div id="panel">
+      <section id="intro" aria-label="遊び方">
+        <p>左の輪に重なったら、同じ印をタップ</p>
+        <div class="example" aria-label="弾く、弾く、一拍休んで、斬る">
+          <span class="target"><i class="token guard">弾</i></span>
+          <i class="token guard">弾</i>
+          <i class="rest">休</i>
+          <i class="token slash">斬</i>
+        </div>
+        <div class="keys"><span>左で弾く <kbd>F</kbd></span><span>右で斬る <kbd>J</kbd></span></div>
+        <button class="primary" id="start">開戦</button>
+        <div class="caption">音が鳴ります　/　ELECTRO　/　112 BPM・約56秒</div>
+      </section>
+      <section id="play" aria-label="演奏" hidden>
+        <div id="hint"></div>
+        <canvas id="rail" aria-label="右から来る印が左の輪に重なる拍で入力。休は何も押さない"></canvas>
+        <div class="pads">
+          <button class="guard" data-move="弾" aria-keyshortcuts="F"><span>弾く</span><kbd>F</kbd></button>
+          <button class="slash" data-move="斬" aria-keyshortcuts="J"><span>斬る</span><kbd>J</kbd></button>
+        </div>
+      </section>
+      <section id="result" hidden>
+        <p>剣気 <strong id="total"></strong> %　<span id="record"></span></p>
+        <div id="detail"></div>
+        <button id="retry" class="primary">再戦</button>
+        <button class="back">タイトルに戻る</button>
+      </section>
+      <noscript>遊ぶにはJavaScriptを有効にしてください。</noscript>
+    </div>
+    <dialog id="options" aria-labelledby="menuTitle">
+      <h2 id="menuTitle"></h2>
+      <label for="delay">判定と表示の調整　<output id="value" for="delay">0 ms</output></label>
+      <input id="delay" type="range" min="-200" max="200" step="10" value="0">
+      <p>音に合わせても「遅い」が多ければ＋へ、<br>「早い」が多ければ−へ。</p>
+      <button id="resume" class="primary"></button>
+      <button class="back">タイトルに戻る</button>
+    </dialog>
+    <p id="error" role="alert" hidden></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,126 @@
+// node kenpaku/tests/e2e.mjs — two real-time performances in headless Chrome/Edge
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { launch, serve, sleep } from '../../minesweeper/tests/cdp.mjs';
+import { beat, countIn, end, notes } from '../score.js';
+
+const server = await serve(path.resolve(import.meta.dirname, '../..'));
+const browser = await launch();
+const page = await browser.newPage();
+const capture = async name => {
+  if (process.env.ARTIFACTS_DIR) await page.screenshot(path.join(process.env.ARTIFACTS_DIR, `${name}.png`));
+};
+const center = selector => page.eval(`(() => {
+  const {x,y,width,height} = document.querySelector('${selector}').getBoundingClientRect();
+  if (x < 0 || y < 0 || width < 1 || x + width > innerWidth || y + height > innerHeight) throw Error('offscreen: ${selector}');
+  return [x + width / 2, y + height / 2];
+})()`);
+const tap = async selector => page.tap(...await center(selector));
+const waitForBeat = (time, code = '') => page.eval(`new Promise((resolve,reject) => {
+  const deadline = performance.now() + 6000;
+  function tick() {
+    if (playhead() >= ${time}) {
+      const code = ${JSON.stringify(code)};
+      if (code) document.dispatchEvent(new KeyboardEvent('keydown', { code }));
+      resolve();
+    }
+    else if (performance.now() > deadline) reject(Error('audio clock stalled'));
+    else setTimeout(tick, 4);
+  }
+  tick();
+})`);
+
+try {
+  await page.emulate({ width: 320, height: 568, mobile: true, touch: true, dpr: 2 });
+  await page.goto(`${server.origin}/games/`);
+  assert.equal(await page.eval(`document.querySelectorAll('.game').length`), 12);
+  assert.equal(await page.eval(`document.querySelector('#kenpaku-name').closest('a').href`), 'https://horiyuto.github.io/kenpaku/');
+  assert.equal(await page.eval(`document.querySelector('img[src$="kenpaku.webp"]').naturalWidth`), 160);
+  for (const kind of ['think', 'action', 'all']) {
+    await page.eval(`document.querySelector('button[data-kind="${kind}"]').click()`);
+    assert.equal(await page.eval(`document.querySelector('#kenpaku-name').closest('li').hidden`), kind === 'think');
+  }
+  // Observe Web Audio scheduling without replacing the audio clock, rendering or game logic.
+  await page.beforeLoad(`
+    const tracks = [];
+    let hits = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    const stop = AudioBufferSourceNode.prototype.stop;
+    AudioBufferSourceNode.prototype.stop = function() {
+      if (tracks.at(-1)?.node === this) tracks.at(-1).stoppedAt = playhead();
+      stop.call(this);
+    };
+    AudioBufferSourceNode.prototype.start = function(at = 0, offset = 0) {
+      start.call(this, at, offset);
+      if (this.buffer.duration > 10) {
+        const latency = this.context.baseLatency + (this.context.outputLatency || 0);
+        tracks.push({ node:this, at, offset, latency, ended:false });
+        const track = tracks.at(-1);
+        this.onended = () => track.ended = true;
+      } else hits++;
+    };
+    function playhead() {
+      const { node, at, offset, latency } = tracks.at(-1);
+      return node.context.currentTime - at + offset - ${countIn * beat} - latency;
+    }
+  `);
+  await page.goto(`${server.origin}/kenpaku/`);
+  await page.waitFor(`document.querySelector('#stage').width === 640`);
+  await capture('title');
+  assert.equal(await page.eval('tracks.length'), 0);
+  await tap('#start');
+  await page.waitFor('tracks.length === 1 && !document.querySelector("#play").hidden', 8000);
+  assert.equal(await page.eval('tracks[0].node.context.state'), 'running');
+  const keys = { 弾: await center('.pads .guard'), 斬: await center('.pads .slash') };
+  for (const [index, note] of notes.entries()) {
+    if (index === 3) {
+      await tap('#pause');
+      await page.waitFor('tracks[0].ended && document.querySelector("dialog").open');
+      const before = await page.eval('tracks[0].stoppedAt');
+      await sleep(480);
+      assert.equal(await page.eval('hits'), 3);
+      await tap('#resume');
+      await page.waitFor('tracks.length === 2');
+      const offset = await page.eval('tracks[1].offset');
+      assert.ok(Math.abs(offset - countIn * beat - before) < 0.02, `stop ${before}, resume ${offset - countIn * beat}`);
+    }
+    await waitForBeat(note.time - 0.012);
+    await page.tap(...keys[note.kind]);
+    if (index === 0) await capture('parry');
+    if (index === 2) await capture('return');
+  }
+  await page.waitFor('!document.querySelector("#result").hidden', 4000);
+  const result = await page.eval('document.querySelector("#result").innerText');
+  console.log('タッチ操作・一時停止と再開:', result);
+  assert.equal(await page.eval('document.querySelector("#verdict").innerText'), '勝利');
+  assert.equal(await page.eval('hits'), notes.length);
+  assert.equal(await page.eval('tracks.length'), 2);
+  await capture('victory');
+  await page.emulate({ width: 1280, height: 800 });
+  await sleep(150);
+  await page.click(...await center('#retry'));
+  await page.waitFor('tracks.length === 3');
+  assert.equal(await page.eval('document.querySelector("#score").innerText'), '0');
+  for (const [i, key, delta, expect] of [[0, 'f', -0.09, '良・早い'], [1, 'f', 0.08, '良・遅い'], [2, 'j', 0, '極'], [3, 'j', 0, '逆の手']]) {
+    const code = `Key${key.toUpperCase()}`;
+    // For the narrow early/late windows, avoid a DevTools round-trip between clock read and keydown.
+    await waitForBeat(notes[i].time + delta, delta ? code : '');
+    if (!delta) await page.key(key, code);
+    await page.waitFor(`document.querySelector('#judge').innerText === '${expect}'`, 350);
+  }
+  await page.waitFor(`document.querySelector('#judge').innerText === '見逃し'`, 1500);
+  await page.key('p', 'KeyP');
+  await page.waitFor('document.querySelector("dialog").open');
+  await page.click(...await center('#resume'));
+  await page.waitFor('tracks.length === 4');
+  await page.waitFor('!document.querySelector("#result").hidden', end * 1000 + 3000);
+  assert.equal(await page.eval('document.querySelector("#verdict").innerText'), '敗北');
+  console.log('PC・再戦・早遅・逆の手・見逃し:', await page.eval('document.querySelector("#result").innerText'));
+  await capture('defeat');
+  await page.click(...await center('#result .back'));
+  await page.waitFor('!document.querySelector("#home").hidden');
+  assert.deepEqual(page.errors, []);
+} finally {
+  await browser.close();
+  await server.close();
+}

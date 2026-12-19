@@ -603,6 +603,7 @@ try {
   });
 
   await scenario('Game list and top page link to the new game, and the game links back to the list', async () => {
+    let count;
     for (const [width, height, mobile] of [[1280, 800, false], [320, 640, true]]) {
       const page = await browser.newPage();
       await page.emulate({ width, height, mobile, touch: mobile, dpr: mobile ? 2 : 1 });
@@ -615,9 +616,9 @@ try {
       assert.ok(card, 'card exists');
       assert.equal(card.name, 'ほりほりスイーパー');
       assert.equal(card.img, 160);
-      assert.equal(card.cards, 11);
-      assert.equal(card.all, '11');
-      assert.match(card.lead, /全11本/);
+      count = card.cards;
+      assert.equal(card.all, String(count));
+      assert.ok(card.lead.includes(`全${count}本`));
       await noHorizontalOverflow(page);
       await page.screenshot(path.join(artifacts, `collection-${width}.png`));
       noErrors(page);
@@ -625,7 +626,7 @@ try {
     const page = await browser.newPage();
     await page.goto(`${server.origin}/`);
     const top = await page.eval(`document.querySelector('a[href="/games/"]').closest('li').textContent`);
-    assert.match(top, /全11本/);
+    assert.ok(top.includes(`全${count}本`));
     await page.goto(`${server.origin}/minesweeper/`);
     assert.equal(await page.eval(`document.querySelector('a.back').href`), `${server.origin}/games/`);
     noErrors(page);
