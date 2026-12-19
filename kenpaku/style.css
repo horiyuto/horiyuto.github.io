@@ -93,6 +93,10 @@ h2 { font-weight: 900; line-height: 1.2; letter-spacing: .065em }
   outline: 2px dashed #fff2ad; outline-offset: 5px;
 }
 .rest { width: 30px; height: 30px; border: 1px dashed #a3aebf; color: #c0c4ca; background: var(--navy); font-size: 13px }
+.rest::before {
+  content: ""; width: .27em; height: .27em; background: currentColor;
+  box-shadow: -.46em 0, .46em 0;
+}
 .keys { justify-content: center; gap: 15%; font-size: 15px }
 .lesson { color: var(--gold); margin: 5px 0 15px }
 .keys span:first-child { color: var(--blue) }

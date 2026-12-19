@@ -18,6 +18,15 @@ const center = selector => page.eval(`(() => {
   return [x + width / 2, y + height / 2];
 })()`);
 const tap = async selector => page.tap(...await center(selector));
+const checkRest = async parent => {
+  const selector = `${parent} .rest:not([hidden])`;
+  await center(selector);
+  assert.ok(await page.eval(`(() => {
+    const rest = document.querySelector('${selector}');
+    const dots = getComputedStyle(rest, '::before');
+    return !rest.textContent && dots.content === '""' && parseFloat(dots.width) > 0 && dots.boxShadow !== 'none';
+  })()`), `missing text-free rest in ${parent}`);
+};
 const notePosition = kind => page.eval(`(() => {
   const lane = document.querySelector('#rail').getBoundingClientRect();
   const note = document.querySelector('#rail .token:not([hidden])');
@@ -105,6 +114,7 @@ try {
       return i % 4 === 3 && column >= x && column < x + 32 && v > 0;
     }).length > 270);
   })()`));
+  await checkRest('.example');
   await capture('title');
   assert.equal(await page.eval('tracks.length'), 0);
   await tap('#start');
@@ -199,7 +209,10 @@ try {
     await page.tap(...keys[note.kind]);
     await page.waitFor(`document.querySelector('#combo').textContent === '${duel.combo + 1}'`, 150);
     duel.press(note.kind, note.time);
-    if (note.at === 0) await capture('parry');
+    if (note.at === 0) {
+      await checkRest('#rail');
+      await capture('parry');
+    }
     if (note.special) {
       await page.waitFor(`document.querySelector('#judge').innerText.startsWith('一閃')`, 400);
       assert.equal(await page.eval(`document.querySelector('#enemy b').textContent`), String(duel.enemy.hp));

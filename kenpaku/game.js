@@ -40,10 +40,9 @@ function drawRail(time) {
   target.style.color = duel.next?.special ? '#ffea9b' : colors[duel.next?.kind] || '#fbd598';
   target.style.borderWidth = `${2 + pulse * 2}px`;
   let used = 0;
-  function place(at, className, label = '') {
+  function place(at, className) {
     const node = markers[used++];
     if (node.className !== className) node.className = className;
-    if (node.textContent !== label) node.textContent = label;
     if (node.hidden) node.hidden = false;
     node.style.left = `${11 + (at - position) * 26}%`;
   }
@@ -53,7 +52,7 @@ function drawRail(time) {
     for (let i = Math.ceil(position); i <= until; i++) {
       if (i < duel.startAt) place(i, 'tick count');
       else if (notes.some(note => note.at === i)) place(i, 'tick');
-      else if (i * beat > duel.consumedUntil) place(i, 'rest', '休');
+      else if (i * beat > duel.consumedUntil) place(i, 'rest');
     }
     for (const { at, kind, special } of notes) {
       const icon = kind === '弾' ? 'guard' : 'slash';
