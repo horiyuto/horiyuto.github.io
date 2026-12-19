@@ -1,4 +1,4 @@
-import { beat, finale } from './score.js?v=3';
+import { beat } from './score.js?v=4';
 import { box, glow, sprite, stroke } from './pixels.js';
 import { city } from './city.js';
 
@@ -23,13 +23,18 @@ const win = [60, -2, 1, 23, -38, 0.32, -2];
 
 function poses(time, duel) {
   if (!duel) return [ready, [55, 1, 2, 28, -42, -0.6, 0]];
-  const { next, last } = duel;
+  const { next, last, roundEnd } = duel;
   const pair = [ready, ready];
   if (next) {
     const left = next.time - time;
     const up = ease((beat - left) / 0.32);
     const down = ease((0.15 - left) / 0.15);
-    if (next.kind === '弾') {
+    if (next.special) {
+      const attack = next.kind === '斬' ? 0 : 1;
+      const launch = ease((0.18 - left) / 0.18);
+      pair[attack] = mix([38, 13, 14, 8, -32, 0.35, 3], [88, 7, 11, 34, -61, -0.8, 24], launch);
+      pair[1 - attack] = mix(kneel, attack ? guard : recoil, launch);
+    } else if (next.kind === '弾') {
       pair[0] = mix(ready, guard, down);
       pair[1] = mix(mix(ready, raise, up), hit, down);
     } else {
@@ -42,54 +47,59 @@ function poses(time, duel) {
     const missed = last.mark === 'miss';
     const cut = last.note.kind === '斬';
     const impact = missed ? [recoil, slash] : cut ? [slash, recoil] : [guard, hit];
+    if (last.finisher) {
+      impact[Number(missed)] = [108, 14, 16, 34, -42, -0.38, 22];
+      impact[Number(!missed)] = [31, 14, -15, 17, -45, -1.91, -13];
+    }
     const recover = Math.max(ease((age - 0.14) / 0.28), next ? ease((0.23 - next.time + time) / 0.2) : 0);
     if (!missed && !cut) impact[1] = mix(hit, recoil, ease((age - 0.056) / 0.13));
     for (let i = 0; i < 2; i++) pair[i] = mix(impact[i], pair[i], recover);
   }
-  if (time > finale + 0.28) {
-    const k = ease((time - finale - 0.28) / 0.86);
-    pair[0] = mix(pair[0], duel.won ? win : kneel, k);
-    pair[1] = mix(pair[1], duel.won ? kneel : win, k);
+  if (roundEnd && time > roundEnd.time + 0.28) {
+    const k = ease((time - roundEnd.time - 0.28) / 0.68);
+    pair[0] = mix(pair[0], roundEnd.won ? win : kneel, k);
+    pair[1] = mix(pair[1], roundEnd.won ? kneel : win, k);
   }
   return pair;
 }
 
 const ronin = [
-  '....lllll............',
-  '...lmmhmm#..lllll....',
-  '...lhhd##lllhaaaml...',
-  '....#ddgghaaammddhl..',
-  '....###gmmamddd#ddhl.',
-  '....#adhmddd#####ddwl',
-  '...#add#######dd##dhl',
-  '...#md##llwwwwwwlllhl',
-  '..#md#llhmmm######s#.',
-  '..#m##mm####dd#ssttg#',
-  '..###dd##st##s###wwt#',
-  '...##d###tt##sggtll#.',
-  '...######s#ddssgtstg#',
-  '..##d###dd#ddmm#ss#..',
-  '...#d##dd##d###mmh#..',
-  '...####dd#dddmdd##l..',
-  '...##.###ddmddd##h#..',
-  '.......#dd######ll#..',
-  '.......#mmmdd####....',
+  '....#llwwl#................',
+  '...#hmmlla#....#####.......',
+  '....#mmhh####llwwwwl##.....',
+  '.....##ggllhaaammmaahl#....',
+  '....#aghhmmmmd###ddmalw#...',
+  '...#lahmmddd##mmma#####gl..',
+  '..#lhammdd##ahhhllwwwwwgl#.',
+  '..#amm###mmhhl###dddd####..',
+  '.#lmd#hhh##m####hhhhlllll#.',
+  '.#md#hlllh###llwwwwwwwww#..',
+  '.#dd#lw#wl#####hhllllll#...',
+  '.#md#hlllh#hmm##########...',
+  '.#dd##hhh##mhahhlllhhhhw#..',
+  '#hhmmm###dd#mddmm#hmhmh#...',
+  '#l##dd#mmmmd#mddm#hmhmh#...',
+  '##..#hh###ddm#hmmd#d#dl#...',
+  '...#hlmd##dddm#hmdddml#....',
+  '...#lmd#.#ddddd##llwl#.....',
+  '...####..#hmmmh######......',
+  '.........#d###d#...........',
 ];
 const masked = [
-  '...#############....',
-  '..#dd#########mm#...',
-  '..#dd###dss##ddmm#..',
-  '..#d#md#####ss####..',
-  '..###d###dm###llww#.',
-  '...#d####dd##sggs#..',
-  '...#mm#dd#ddmm##hh#.',
-  '...##m#dd#maahla##l.',
-  '..#d#m#ddmma##amml#.',
-  '..#d###dmma#dd##h#..',
-  '.#md##ddmm#a#m#ag#..',
-  '.#m#dd##ddm#h#hh#...',
-  '.##d######dmmhm#....',
-  '.##d##...######.....',
+  '...#####################.',
+  '..#ammmddd##hhhhhhhdhm#..',
+  '..#lh##h##m###########...',
+  '.#lm#hlwh#hh##lld###hw#..',
+  '.#md#hwgh####hlwwwwwwl#..',
+  '.#md#hlhh##gd###hhlll##..',
+  '#hhm#####mgghlla####da#..',
+  '#lmd#g#dmmhg##hhmmhlaal#.',
+  '#hmd#ghhddmmdgd##dd##gw#.',
+  '#lmd#g#hmd#llmgddwwg#g#..',
+  '#am#.#hmd###hhlghggggl#..',
+  '###..#md#ddm##llhm##lh#..',
+  '.....###dd###m#ahlllh#...',
+  '.......#hh###dd######....',
 ];
 const coat = [
   '.............#######.......',
@@ -117,22 +127,23 @@ const coat = [
   '.###############mmmml#.....',
 ];
 const sleeve = [
-  '.....#######......',
-  '...##lhhhaaa##....',
-  '..#llhhhaammmd#...',
-  '.#lhhaaammmddml#..',
-  '.#hhaammmmmddmah#.',
-  '#lhammddddd#dmhl#.',
-  '#hamdddhwwhddmml#.',
-  '#amdddlhdhllddmh#.',
-  '#amdddlhddlhdmml#.',
-  '#ammddhlwwhddmmh#.',
-  '.#amdddmdddmmah#..',
-  '.#maammddmmahh#...',
-  '..#maahhhhhml#....',
-  '..#dmmmmmdml#.....',
-  '...##ddmmlh#......',
-  '.....#######......',
+  '....#############.....',
+  '...#llwwwwwwllhlh#....',
+  '..#lhhaaahhhhmmmah#...',
+  '.#lhamm##ddddd##mah#..',
+  '#lhamm#dhlllllhd#mah#.',
+  '#hmmd#dhwlllllwhd#dm#.',
+  '#lmd#dhll#####llhd#m#.',
+  '#amd#dlw#hlllh#wld#m#.',
+  '#hm##dll#lwwwl#lld###.',
+  '#ld##dlw#hlllh#wld#m#.',
+  '#a###dhll#####llhd#h#.',
+  '#hmdh#dhwlllllwhd#ml#.',
+  '.#lhhm#dhlllllhd#al#..',
+  '.#mmmha##ddddd##mh#...',
+  '..#hlmmm##########....',
+  '...#lwlllhhhhaah#.....',
+  '....############......',
 ];
 
 function hat(c) {
@@ -154,6 +165,12 @@ function hat(c) {
   box(c, ink, -4, -23, 9, 3);
   box(c, '#ffbeb1', -3, -23, 7);
   stroke(c, '#ffa851', 1, -11, -6, -7, 5, 0, 10, 7, 4, 11, -5);
+  for (let i = -3; i <= 3; i++) {
+    box(c, ink, i * 6 - 2, -11, 5, 3);
+    box(c, '#ff326f', i * 6 - 1, -10, 3);
+  }
+  stroke(c, ink, 3, -5, -12, 0, -16, 5, -12);
+  box(c, '#fff0a2', -1, -16, 3, 3);
 }
 
 function cloth(c, p, x, y, t, length, broad) {
@@ -194,6 +211,12 @@ function leg(c, p, side, waist, step) {
   stroke(c, p.a, 1, 0, waist + 5, 12, y + 3, foot - 13, y + 9);
   box(c, p.w, foot - 3, -1, 14);
   box(c, p.h, foot + 1, -4, 7);
+  stroke(c, ink, 5, knee, y + 2, foot, -6);
+  stroke(c, p.h, 3, knee, y + 2, foot, -6);
+  stroke(c, p.l, 1, knee, y + 2, foot, -6);
+  box(c, ink, knee - 4, y - 2, 8, 7);
+  box(c, p.a, knee - 3, y - 1, 6, 5);
+  box(c, p.w, knee - 2, y, 4, 2);
   c.restore();
 }
 
@@ -220,8 +243,8 @@ function blade(c, p, x, y, angle, energy) {
   for (const i of [-6, 4]) {
     const [gx, gy] = at(i);
     box(c, ink, gx - 3, gy - 3, 7, 7);
-    box(c, '#b06057', gx - 2, gy - 2, 5, 5);
-    box(c, '#ffcb86', gx - 2, gy - 2, 5, 2);
+    box(c, p.m, gx - 2, gy - 2, 5, 5);
+    box(c, p.w, gx - 2, gy - 2, 5, 2);
     box(c, p.h, gx - 2, gy + 1, 2);
   }
 }
@@ -265,8 +288,17 @@ function fighter(c, enemy, pose, time, energy) {
     stroke(c, p.m, 3, -8, -11, -15, -16, -25, -15 + swing, -32, -8 + swing, -40, -5);
     stroke(c, p.l, 1, -9, -14, -15, -18, -25, -17 + swing, -32, -10 + swing, -42, -5);
   }
-  sprite(c, { ...p, '#': ink, g: gold, s: '#ba5864', t: '#ff9c73' }, -10, enemy ? -5 : -11, enemy ? masked : ronin);
+  sprite(c, { ...p, '#': ink, g: gold }, -12, enemy ? -6 : -12, enemy ? masked : ronin);
   if (enemy) hat(c);
+  else {
+    stroke(c, ink, 4, 6, -7, 13, -12, 16, -17);
+    stroke(c, gold, 2, 6, -7, 13, -12, 16, -17);
+    stroke(c, p.w, 1, 6, -8, 13, -13, 16, -18);
+  }
+  const eye = enemy ? -2 : -3;
+  glow(c, p.l + '99', 8, eye, 9);
+  box(c, white, 5, eye, 6);
+  box(c, p.l + 'aa', 11, eye, 3 + 5 * energy + 2 * sin(t * 5));
   c.restore();
   stroke(c, p.a, 6, sx - 5, sy - 6, sx + 8, sy - 5);
   stroke(c, p.l, 1, sx - 6, sy - 9, sx + 9, sy - 7);
@@ -283,13 +315,23 @@ function fighter(c, enemy, pose, time, energy) {
     stroke(c, ink, 2, ax - 3, ay - 3, ax + 2, ay + 3);
     stroke(c, p.w, 1, ax - 2, ay - 3, ax + 1, ay);
   }
-  sprite(c, { ...p, '#': ink }, sx - 12, sy - 4, sleeve);
+  box(c, ink, elbow - 4, ey - 4, 9, 9);
+  box(c, p.h, elbow - 3, ey - 3, 7, 7);
+  box(c, p.d, elbow - 2, ey - 2, 5, 5);
+  box(c, p.w, elbow - 1, ey, 3);
+  sprite(c, { ...p, '#': ink }, sx - 15, sy - 5, sleeve);
   if (enemy) {
     for (let i = 0; i < 3; i++) {
-      box(c, p.m, sx - 11, sy + i * 4, 16, 3);
-      box(c, p.l, sx - 11, sy + i * 4, 16);
-      box(c, gold, sx - 8, sy + i * 4 + 1, 2);
+      const start = sx - 18 - i, y = sy - 4 + i * 5;
+      box(c, ink, start, y, 15, 5);
+      box(c, p.m, start + 1, y + 1, 13, 3);
+      box(c, p.l, start + 1, y + 1, 11);
+      box(c, gold, start + 3, y + 2, 2);
     }
+  } else {
+    stroke(c, ink, 4, sx - 12, sy - 3, sx - 23, sy - 9);
+    stroke(c, p.l, 2, sx - 12, sy - 3, sx - 23, sy - 9);
+    glow(c, '#29ffff7e', sx - 5, sy + 3, 9);
   }
   blade(c, p, hx, hy, angle, energy);
   c.restore();
@@ -322,6 +364,29 @@ function sparks(c, x, y, age, cut, missed) {
     box(c, white, x - i, y - w, 1 + i * 2, w * 2);
   }
   c.globalAlpha = 1;
+}
+
+function flash(c, age, enemy, reduce) {
+  const k = clamp(age / 0.78);
+  const p = enemy ? red : blue;
+  c.save();
+  if (enemy) {
+    c.translate(240, 0);
+    c.scale(-1, 1);
+  }
+  c.globalAlpha = (1 - k) * (reduce ? 0.42 : 1);
+  const x = reduce ? 180 : 140 + 55 * ease(k * 3);
+  for (let i = 0; i < 14; i++) {
+    const y = -89 + i * 7;
+    const head = (i * 67 + 147 * k) % 215;
+    box(c, i % 3 ? p.l : white, head, y, 9 + i * 2, 1);
+  }
+  if (!reduce) glow(c, '#ffe278cf', x, -45, 55);
+  for (const [width, color] of [[11, p.h + '88'], [5, gold], [2, white]]) {
+    stroke(c, color, width, -5, 8, 104, -24, x, -52, 245, -82);
+    stroke(c, color, width, 100, -102, x, -52, 235, -19);
+  }
+  c.restore();
 }
 
 export class Stage {
@@ -360,6 +425,7 @@ export class Stage {
     const age = last ? time - last.time : Infinity;
     const missed = last?.mark === 'miss';
     const cut = last?.note?.kind === '斬' && !missed;
+    const special = last?.finisher;
     const power = last?.note ? clamp(1 - age / (cut ? 0.27 : 0.18)) : 0;
     const shake = this.reduce || !power ? 0 : round(sin(age * 120) * power * (cut ? 3 : 1));
     c.drawImage(this.back, 0, 0);
@@ -375,13 +441,20 @@ export class Stage {
     }
     if (duel?.next) {
       const block = duel.next.kind === '弾';
-      c.globalAlpha = clamp(1 - (duel.next.time - time) / beat);
-      glow(c, block ? '#12eaffcd' : '#ff4064ce', block ? 182 : 58, -71, 49);
+      const charge = duel.next.special;
+      c.globalAlpha = clamp(1 - (duel.next.time - time) / (beat * (charge ? 4 : 1)));
+      glow(c, charge ? '#ffce52ff' : block ? '#12eaffcd' : '#ff4064ce', block ? 182 : 58, -71, charge ? 72 : 49);
+      c.globalAlpha = 1;
+    }
+    if (special && age < 0.78 && !this.reduce) {
+      c.globalAlpha = (1 - age / 0.78) * 0.8;
+      box(c, ink, -width / 2 + 120, -height, width, height * 2);
       c.globalAlpha = 1;
     }
     const pair = poses(time, duel);
     fighter(c, true, pair[1], time, cut ? 0 : power);
     fighter(c, false, pair[0], time, missed ? 0 : power);
+    if (special && age < 0.78) flash(c, age, missed, this.reduce);
     if (age < 0.39 && last.note) {
       sparks(c, missed ? 58 : cut ? 182 : 102, missed || cut ? -43 : -59, age, cut, missed);
     } else if (!duel) {

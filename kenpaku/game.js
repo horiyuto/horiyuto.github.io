@@ -1,6 +1,6 @@
-import { beat, countIn, Duel, end, finale, goal, notes } from './score.js?v=3';
-import { Music } from './music.js?v=3';
-import { Stage } from './stage.js?v=3';
+import { beat, countIn, Duel } from './score.js?v=4';
+import { Music } from './music.js?v=4';
+import { Stage } from './stage.js?v=4';
 import { logo } from './logo.js';
 
 const $ = selector => document.querySelector(selector);
@@ -12,8 +12,9 @@ const music = new Music();
 const options = $('#options');
 const pads = document.querySelectorAll('[data-move]');
 const colors = { 弾: '#50ffff', 斬: '#ff6587' };
-$('.gauge').style.setProperty('--goal', `${goal}%`);
-$('#goal').textContent = `${goal}%で勝利`;
+const sides = ['player', 'enemy'].map(id => ({
+  id, value: $(`#${id} b`), hp: $(`#${id} .health i`), posture: $(`#${id} .stance i`),
+}));
 
 let mode = 'home';
 let duel;
@@ -30,34 +31,36 @@ window.visualViewport?.addEventListener('resize', fitScreen);
 fitScreen();
 
 // Position in percentages so the lane works even before the first visible resize.
-const markers = [];
-function marker(at, className, label = '', index = Infinity) {
-  const node = document.createElement('i');
-  node.className = className;
-  node.textContent = label;
-  node.hidden = true;
-  rail.append(node);
-  markers.push({ at, node, index });
-}
-for (let i = -countIn; i <= finale / beat; i++) {
-  marker(i, i < 0 ? 'tick count' : 'tick');
-  if (i >= 0 && !notes.some(note => note.time === i * beat)) marker(i, 'rest', '休');
-}
-notes.forEach(({ time, kind }, index) => {
-  marker(time / beat, kind === '弾' ? 'token guard' : 'token slash', kind, index);
-});
+// Five visible beats, each with a tick and at most two eighth notes.
+const markers = Array.from({ length: 15 }, () => rail.appendChild(document.createElement('i')));
 
 function drawRail(time) {
   const position = time / beat;
   const pulse = Math.max(0, 1 - Math.abs(position - Math.round(position)) * 4);
-  target.style.color = colors[duel.next?.kind] || '#fbd598';
+  target.style.color = duel.next?.special ? '#ffea9b' : colors[duel.next?.kind] || '#fbd598';
   target.style.borderWidth = `${2 + pulse * 2}px`;
-  for (const { at, node, index } of markers) {
-    const ahead = at - position;
-    const hidden = index < duel.index || ahead < -0.5 || ahead > 3.7;
-    if (hidden !== node.hidden) node.hidden = hidden;
-    if (!hidden) node.style.left = `${11 + ahead * 26}%`;
+  let used = 0;
+  function place(at, className, label = '') {
+    const node = markers[used++];
+    if (node.className !== className) node.className = className;
+    if (node.textContent !== label) node.textContent = label;
+    if (node.hidden) node.hidden = false;
+    node.style.left = `${11 + (at - position) * 26}%`;
   }
+  if (duel.next) {
+    const until = position + 3.7;
+    const notes = [...duel.upcoming(until)];
+    for (let i = Math.ceil(position); i <= until; i++) {
+      if (i < duel.startAt) place(i, 'tick count');
+      else if (notes.some(note => note.at === i)) place(i, 'tick');
+      else if (i * beat > duel.consumedUntil) place(i, 'rest', '休');
+    }
+    for (const { at, kind, special } of notes) {
+      const icon = kind === '弾' ? 'guard' : 'slash';
+      place(at, `token ${icon}${special ? ' special' : ''}`);
+    }
+  }
+  for (let i = used; i < markers.length; i++) if (!markers[i].hidden) markers[i].hidden = true;
 }
 
 function screen(name) {
@@ -73,16 +76,20 @@ function text(id, value) {
 }
 
 function feedback(time, countdown) {
-  const { last, next } = duel;
+  const { last, next, roundEnd } = duel;
   let label = '', hint = '', color = '#ffdf9b';
   if (countdown > 0) {
     label = String(Math.min(2, Math.ceil(countdown / beat)));
     hint = '輪に重なったら、同じ印をタップ';
-  } else if (time < -0.12) {
-    label = String(Math.min(countIn, Math.ceil(-time / beat)));
-    hint = '弾く、弾く、一拍休んで、斬る';
+  } else if (roundEnd) {
+    label = roundEnd.won ? '一本！' : '相手に一本';
+    color = roundEnd.won ? colors.弾 : colors.斬;
+    hint = duel.over ? '勝負あり' : '次の勝負へ';
+  } else if (time < duel.startAt * beat - 0.12) {
+    label = String(Math.min(countIn, Math.ceil(duel.startAt - time / beat)));
+    hint = duel.round === 1 ? '弾く、弾く、一拍休んで、斬る' : `第${duel.round}戦　構え`;
   } else {
-    if (last && time - last.time < 0.42) {
+    if (last && time - last.time < (last.note?.special ? 0.8 : 0.42)) {
       const early = last.note && last.time < last.note.time;
       if (last.mark === 'perfect') label = '極';
       if (last.mark === 'good') {
@@ -93,24 +100,37 @@ function feedback(time, countdown) {
         label = last.mark === 'extra' ? '空振り' : last.timeout ? '見逃し' : '逆の手';
         color = '#ff9a80';
       }
+      if (last.note?.special && last.mark !== 'miss') {
+        label = last.note.kind === '斬' ? `一閃 −${last.damage}` : last.damage ? '耐えた' : '見切り！';
+      }
     }
-    if (!next) hint = '勝負あり';
-    else if (next.time - time > 1.05 * beat) hint = `休　・　次は${next.kind === '弾' ? '弾く' : '斬る'}`;
+    if (next.special) {
+      label = next.kind === '斬' ? '体幹崩し' : '危機！';
+      color = '#ffea9b';
+      hint = next.kind === '斬' ? '金の斬線で必殺の一閃！' : '金の盾で必殺を弾け！';
+    } else if (next.time - time > 1.05 * beat) hint = `休　・　次は${next.kind === '弾' ? '弾く' : '斬る'}`;
     else hint = next.kind === '弾' ? '弾く' : '斬る';
   }
   $('#judge').style.color = color;
   text('judge', label);
-  $('#hint').style.color = hint === '弾く' || hint === '斬る' ? colors[hint[0]] : '#fff4d8';
+  $('#hint').style.color = next?.special ? '#ffea9b' : colors[hint[0]] || '#fff4d8';
   text('hint', hint);
 }
 
 function hud(time, countdown) {
-  const b = time / beat;
-  text('phase', b < 16 ? '序ノ段' : b < 48 ? '破ノ段' : b < 64 ? '静ノ段' : '急ノ段');
-  text('score', String(duel.score));
-  $('#fill').style.width = `${duel.score}%`;
+  text('phase', `第${duel.round}戦`);
+  text('roundScore', `${duel.wins} : ${duel.losses}`);
+  for (const side of sides) {
+    const { hp, posture } = duel[side.id];
+    if (side.value.textContent !== String(hp)) side.value.textContent = hp;
+    side.hp.style.width = `${hp}%`;
+    side.posture.style.width = `${posture}%`;
+    side.posture.classList.toggle('danger', posture >= 80);
+  }
   text('combo', String(duel.combo));
-  text('clock', '残り ' + Math.ceil(end - Math.max(-countIn * beat, time)) + ' 秒');
+  for (const pad of pads) {
+    pad.classList.toggle('charged', !!duel.next?.special && pad.dataset.move === duel.next.kind);
+  }
   feedback(time, countdown);
   drawRail(time);
 }
@@ -118,8 +138,8 @@ function hud(time, countdown) {
 function finish() {
   music.stop();
   text('verdict', duel.won ? '勝利' : '敗北');
-  text('total', String(duel.score));
-  text('record', `最大 ${duel.best} 連`);
+  text('total', `${duel.wins} : ${duel.losses}`);
+  text('record', `最大 ${duel.best} 連　必殺 ${duel.finishers} 回`);
   text('detail', `極 ${duel.perfect}　良 ${duel.good}　失敗 ${duel.miss}　空振り ${duel.extra}`);
   screen('result');
 }
@@ -142,7 +162,7 @@ function frame(now) {
       frozen = null;
       const miss = duel.advance(time);
       if (miss) music.strike(miss);
-      if (time >= end) finish();
+      if (duel.over && time >= duel.roundEnd.time + 3 * beat) finish();
     }
     if (mode === 'playing') {
       hud(frozen ?? time, countdown);
@@ -151,7 +171,7 @@ function frame(now) {
   } else if (mode === 'home' || mode === 'loading') {
     stage.draw(now / 1000, null);
   } else {
-    stage.draw(mode === 'paused' ? frozen : end, duel);
+    stage.draw(mode === 'paused' ? frozen : duel.roundEnd.time + 3 * beat, duel);
   }
   requestAnimationFrame(frame);
 }

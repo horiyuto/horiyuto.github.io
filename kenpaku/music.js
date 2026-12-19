@@ -1,4 +1,4 @@
-import { beat, countIn, end } from './score.js?v=3';
+import { beat, countIn, loopStart, loopEnd, loopBeats } from './score.js?v=4';
 
 const rate = 32000;
 const tau = Math.PI * 2;
@@ -17,6 +17,11 @@ function sample(seconds, wave) {
 }
 
 function steel(kind, key) {
+  if (kind === '一閃') return sample(1.35, (t, n) => {
+    const edge = sin(5872 * t) + 0.65 * sin(8991 * t) + 0.7 * sin(16283 * t);
+    const thud = sin(390 * t - 8 * exp(-38 * t));
+    return 0.61 * Math.tanh(edge * 0.42 * exp(-3.3 * t) + thud * 2 * exp(-8 * t) + n * 2.7 * exp(-12 * t));
+  });
   if (kind === 'miss') return sample(0.28, (t, n) => (sin(585 * t) + n * 1.6) * exp(-18 * t) * 0.33);
   const cut = kind === '斬';
   const w = tau * hz(key) * (cut ? 1 : 2);
@@ -43,7 +48,7 @@ export class Music {
     const response = await fetch(new URL('./black-chrome.mp3', import.meta.url), { signal });
     if (!response.ok) throw new Error(`BGM: HTTP ${response.status}`);
     const track = await this.ctx.decodeAudioData(await response.arrayBuffer());
-    if (Math.abs(track.duration - end - countIn * beat) > 0.1) throw new Error('BGMの長さが譜面と一致しません');
+    if (track.duration < (loopEnd + countIn) * beat) throw new Error('BGMがループ終端より短くなっています');
     return track;
   }
 
@@ -72,18 +77,22 @@ export class Music {
     this.bus.connect(ctx.destination);
     this.song = ctx.createBufferSource();
     this.song.buffer = this.track;
+    this.song.loop = true;
+    this.song.loopStart = (loopStart + countIn) * beat;
+    this.song.loopEnd = (loopEnd + countIn) * beat;
     this.song.connect(this.bus);
     const start = ctx.currentTime + lead;
     this.origin = start - from;
     this.latency = (Number.isFinite(ctx.baseLatency) ? ctx.baseLatency : 0)
       + (Number.isFinite(ctx.outputLatency) ? ctx.outputLatency : 0);
-    this.song.start(start, Math.max(0, from + countIn * beat));
+    const offset = from < loopEnd * beat ? from : loopStart * beat + (from - loopEnd * beat) % (loopBeats * beat);
+    this.song.start(start, Math.max(0, offset + countIn * beat));
   }
 
   get time() { return this.ctx.currentTime - this.origin - this.latency - this.delay; }
 
-  strike({ mark, note }) {
-    const kind = mark === 'miss' || mark === 'extra' ? 'miss' : note.kind;
+  strike({ mark, note, finisher }) {
+    const kind = finisher ? '一閃' : mark === 'miss' || mark === 'extra' ? 'miss' : note.kind;
     const id = kind === 'miss' ? kind : kind + note.key;
     if (!this.effects.has(id)) this.effects.set(id, this.buffer(steel(kind, note?.key)));
     const source = this.ctx.createBufferSource();

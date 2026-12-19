@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { launch, serve, sleep } from '../../minesweeper/tests/cdp.mjs';
-import { beat, countIn, end, notes } from '../score.js';
+import { beat, countIn, Duel, loopStart, loopEnd, loopBeats, noteAt } from '../score.js';
 
 const server = await serve(path.resolve(import.meta.dirname, '../..'));
 const browser = await launch();
@@ -11,18 +11,22 @@ const capture = async name => {
   if (process.env.ARTIFACTS_DIR) await page.screenshot(path.join(process.env.ARTIFACTS_DIR, `${name}.png`));
 };
 const center = selector => page.eval(`(() => {
-  const {x,y,width,height} = document.querySelector('${selector}').getBoundingClientRect();
+  const node = document.querySelector('${selector}');
+  const {x,y,width,height} = node.getBoundingClientRect();
   if (x < 0 || y < 0 || width < 1 || x + width > innerWidth || y + height > innerHeight) throw Error('offscreen: ${selector}');
+  if (!node.contains(document.elementFromPoint(x + width / 2, y + height / 2))) throw Error('covered: ${selector}');
   return [x + width / 2, y + height / 2];
 })()`);
 const tap = async selector => page.tap(...await center(selector));
-const notePosition = index => page.eval(`(() => {
+const notePosition = kind => page.eval(`(() => {
   const lane = document.querySelector('#rail').getBoundingClientRect();
-  const note = document.querySelectorAll('#rail .token')[${index}];
+  const note = document.querySelector('#rail .token:not([hidden])');
   const rect = note.getBoundingClientRect();
-  if (!rect.width || !rect.height || note.textContent !== '${notes[index].kind}' ||
+  if (!rect.width || !rect.height || !note.classList.contains('${kind === '弾' ? 'guard' : 'slash'}') ||
+      getComputedStyle(note, '::after').clipPath === 'none' ||
       !note.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))) {
-    throw Error('note not visible: ${index}');
+    throw Error('note not visible: ${kind} at ' + playhead() + ': ' + note.className + ', ' +
+      document.querySelector('#hud').innerText);
   }
   return (rect.x + rect.width / 2 - lane.x) / lane.width;
 })()`);
@@ -77,14 +81,15 @@ try {
       start.call(this, at, offset);
       if (this.buffer.duration > 10) {
         const latency = this.context.baseLatency + (this.context.outputLatency || 0);
-        tracks.push({ node:this, at, offset, latency, ended:false });
+        const position = offset ? tracks.at(-1).stoppedAt : -${countIn * beat};
+        tracks.push({ node:this, at, offset, position, latency, ended:false });
         const track = tracks.at(-1);
         this.onended = () => track.ended = true;
       } else hits++;
     };
     function playhead() {
-      const { node, at, offset, latency } = tracks.at(-1);
-      return node.context.currentTime - at + offset - ${countIn * beat} - latency;
+      const { node, at, position, latency } = tracks.at(-1);
+      return node.context.currentTime - at + position - latency;
     }
   `);
   await page.goto(`${server.origin}/kenpaku/`);
@@ -122,64 +127,104 @@ try {
   await tap('#start');
   await page.waitFor('tracks.length === 1 && !document.querySelector("#play").hidden', 8000);
   assert.equal(await page.eval('tracks[0].node.context.state'), 'running');
+  assert.ok(await page.eval(`tracks[0].node.loop &&
+    Math.abs(tracks[0].node.loopStart - ${(loopStart + countIn) * beat}) < 0.0001 &&
+    Math.abs(tracks[0].node.loopEnd - ${(loopEnd + countIn) * beat}) < 0.0001`));
   // Use the browser-decoded track, including any encoder padding.
   for (const downbeat of [16, 64, 96]) {
-    assert.equal(notes.find(n => n.time === downbeat * beat)?.kind, '斬');
     const [silence, attack] = await page.eval(`(() => {
       const track = tracks[0].node.buffer;
       const audio = track.getChannelData(0);
       const at = Math.round(${(downbeat + countIn) * beat} * track.sampleRate);
       const peak = (from, to) => audio.subarray(at + from * track.sampleRate, at + to * track.sampleRate)
         .reduce((v, x) => Math.max(v, Math.abs(x)), 0);
-      return [peak(-0.32, -0.03), peak(0, 0.015)];
+      const offset = ${downbeat === loopEnd ? -loopBeats * beat : 0};
+      return [peak(-0.32, -0.03), peak(offset, offset + 0.015)];
     })()`);
     assert.ok(silence < 0.001 && attack > 0.48, `drop ${downbeat}: ${silence} → ${attack}`);
   }
   await waitForBeat(-2.8 * beat);
-  assert.ok(await notePosition(0) > 0.7);
+  assert.ok(await notePosition('弾') > 0.7);
   await waitForBeat(-0.5 * beat);
-  assert.ok(await notePosition(0) < 0.32);
+  assert.ok(await notePosition('弾') < 0.32);
   const keys = { 弾: await center('.pads .guard'), 斬: await center('.pads .slash') };
-  for (const [index, note] of notes.entries()) {
-    if (index === 3) {
+  // Win, deliberately drop the second round, then fight through the music loop in the third.
+  const duel = new Duel();
+  while (!duel.over) {
+    if (duel.roundEnd) {
+      await page.waitFor(`document.querySelector('#roundScore').textContent === '${duel.wins} : ${duel.losses}'`, 2000);
+      duel.advance(duel.roundEnd.restart * beat);
+      await page.waitFor(`document.querySelector('#phase').textContent === '第${duel.round}戦'`, 5000);
+      assert.deepEqual(await page.eval(`Array.from(document.querySelectorAll('.status b'), b => b.textContent)`), ['100','100']);
+      if (duel.round === 2) {
+        while (!duel.roundEnd) duel.advance(duel.next.time + 0.14);
+        await page.waitFor(`document.querySelector('#roundScore').textContent === '1 : 1'`, 24000);
+        continue;
+      }
+    }
+    const note = duel.next;
+    if (note.at === 4 || note.at === loopEnd + 3) {
+      const afterLoop = note.at > loopEnd;
       await tap('#pause');
-      await page.waitFor('tracks[0].ended && document.querySelector("dialog").open');
-      const before = await page.eval('tracks[0].stoppedAt');
-      await sleep(480);
-      assert.equal(await page.eval('hits'), 3);
+      await page.waitFor('tracks.at(-1).ended && document.querySelector("dialog").open');
+      const before = await page.eval('tracks.at(-1).stoppedAt');
+      const hits = await page.eval('hits');
+      if (!afterLoop) {
+        await page.emulate({ width: 667, height: 307, mobile: true, touch: true, dpr: 2 });
+        await sleep(200);
+        await center('#resume');
+        await center('dialog .back');
+        await page.emulate({ width: 320, height: 568, mobile: true, touch: true, dpr: 2 });
+      }
+      await sleep(280);
+      assert.equal(await page.eval('hits'), hits);
       await tap('#resume');
-      await page.waitFor('tracks.length === 2');
-      const offset = await page.eval('tracks[1].offset');
-      assert.ok(Math.abs(offset - countIn * beat - before) < 0.02, `stop ${before}, resume ${offset - countIn * beat}`);
-      assert.ok(await notePosition(index) < 0.6);
+      await page.waitFor(`tracks.length === ${afterLoop ? 3 : 2}`);
+      const offset = await page.eval('tracks.at(-1).offset');
+      const expected = before + (countIn - (afterLoop ? loopBeats : 0)) * beat;
+      assert.ok(Math.abs(offset - expected) < 0.02, `resume ${offset} vs ${expected}`);
+      assert.ok(await notePosition(note.kind) < 0.7);
     }
-    if (index === 2) {
+    if (note.at === 3 || note.special || note.at === loopEnd) {
       await waitForBeat(note.time - beat);
-      assert.ok(await notePosition(index) < 0.45);
+      assert.ok(await notePosition(note.kind) < 0.45);
+      if (note.special) {
+        assert.ok(await page.eval(`!!document.querySelector('#rail .slash.special:not([hidden])') &&
+          document.querySelector('#enemy .stance i').style.width === '100%'`));
+        await capture('charged');
+      }
     }
-    await waitForBeat(note.time - 0.012);
+    await waitForBeat(note.time - 0.025);
     await page.tap(...keys[note.kind]);
-    if (index === 0) await capture('parry');
-    if (index === 2) await capture('return');
+    await page.waitFor(`document.querySelector('#combo').textContent === '${duel.combo + 1}'`, 150);
+    duel.press(note.kind, note.time);
+    if (note.at === 0) await capture('parry');
+    if (note.special) {
+      await page.waitFor(`document.querySelector('#judge').innerText.startsWith('一閃')`, 400);
+      assert.equal(await page.eval(`document.querySelector('#enemy b').textContent`), String(duel.enemy.hp));
+      await capture('strike');
+    }
+    if (note.at === loopEnd) assert.ok(await page.eval('tracks.length === 2 && !tracks[1].ended'));
   }
   await page.waitFor('!document.querySelector("#result").hidden', 4000);
   const result = await page.eval('document.querySelector("#result").innerText');
   console.log('タッチ操作・一時停止と再開:', result);
   assert.equal(await page.eval('document.querySelector("#verdict").innerText'), '勝利');
-  assert.equal(await page.eval('hits'), notes.length);
-  assert.equal(await page.eval('tracks.length'), 2);
+  assert.equal(await page.eval('document.querySelector("#total").textContent'), '2 : 1');
+  assert.equal(await page.eval('hits'), duel.perfect + duel.miss);
+  assert.equal(await page.eval('tracks.length'), 3);
   await capture('victory');
   await page.emulate({ width: 1280, height: 800 });
   await sleep(150);
   await page.click(...await center('#retry'));
-  await page.waitFor('tracks.length === 3');
-  assert.equal(await page.eval('document.querySelector("#score").innerText'), '0');
+  await page.waitFor('tracks.length === 4');
+  assert.equal(await page.eval('document.querySelector("#roundScore").textContent'), '0 : 0');
   await waitForBeat(-2.8 * beat);
-  assert.ok(await notePosition(0) > 0.7);
+  assert.ok(await notePosition('弾') > 0.7);
   for (const [i, key, delta, expect] of [[0, 'f', -0.09, '良・早い'], [1, 'f', 0.08, '良・遅い'], [2, 'j', 0, '極'], [3, 'j', 0, '逆の手']]) {
     const code = `Key${key.toUpperCase()}`;
     // For the narrow early/late windows, avoid a DevTools round-trip between clock read and keydown.
-    await waitForBeat(notes[i].time + delta, delta ? code : '');
+    await waitForBeat(noteAt(i).time + delta, delta ? code : '');
     if (!delta) await page.key(key, code);
     await page.waitFor(`document.querySelector('#judge').innerText === '${expect}'`, 350);
   }
@@ -187,9 +232,10 @@ try {
   await page.key('p', 'KeyP');
   await page.waitFor('document.querySelector("dialog").open');
   await page.click(...await center('#resume'));
-  await page.waitFor('tracks.length === 4');
-  await page.waitFor('!document.querySelector("#result").hidden', end * 1000 + 3000);
+  await page.waitFor('tracks.length === 5');
+  await page.waitFor('!document.querySelector("#result").hidden', 45000);
   assert.equal(await page.eval('document.querySelector("#verdict").innerText'), '敗北');
+  assert.equal(await page.eval('document.querySelector("#total").textContent'), '0 : 2');
   console.log('PC・再戦・早遅・逆の手・見逃し:', await page.eval('document.querySelector("#result").innerText'));
   await capture('defeat');
   await page.click(...await center('#result .back'));
