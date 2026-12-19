@@ -86,8 +86,8 @@ export class Music {
     this.song.connect(this.bus);
     const start = ctx.currentTime + lead;
     this.origin = start - from;
-    this.latency = (Number.isFinite(ctx.baseLatency) ? ctx.baseLatency : 0)
-      + (Number.isFinite(ctx.outputLatency) ? ctx.outputLatency : 0);
+    this.playAt = Math.max(start, this.origin);
+    this.latency = null;
     const offset = from < loopEnd * beat ? from : loopStart * beat + (from - loopEnd * beat) % (loopBeats * beat);
     // The WAV starts on beat zero. Only play count-in beats that haven't passed yet.
     for (let i = countIn; i > 0 && from < 0; i--) {
@@ -103,10 +103,19 @@ export class Music {
       click.start(at);
       click.stop(at + 0.085);
     }
-    this.song.start(Math.max(start, this.origin), Math.max(0, offset));
+    this.song.start(this.playAt, Math.max(0, offset));
   }
 
-  get time() { return this.ctx.currentTime - this.origin - this.latency - this.delay; }
+  get time() {
+    const now = this.ctx.currentTime;
+    // Output latency may be zero until the first audio block. Lock it at the downbeat.
+    if (this.latency == null || now < this.playAt) {
+      const { baseLatency, outputLatency } = this.ctx;
+      this.latency = (Number.isFinite(baseLatency) ? baseLatency : 0)
+        + (Number.isFinite(outputLatency) ? outputLatency : 0);
+    }
+    return now - this.origin - this.latency - this.delay;
+  }
 
   strike({ mark, note, finisher }) {
     const kind = finisher ? '一閃' : mark === 'miss' || mark === 'extra' ? 'miss' : note.kind;

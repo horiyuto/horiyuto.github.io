@@ -80,16 +80,16 @@ try {
     AudioBufferSourceNode.prototype.start = function(at = 0, offset = 0) {
       start.call(this, at, offset);
       if (this.buffer.duration > 10) {
-        const latency = this.context.baseLatency + (this.context.outputLatency || 0);
         const position = offset ? tracks.at(-1).stoppedAt : 0;
-        tracks.push({ node:this, at, offset, position, latency, ended:false });
+        tracks.push({ node:this, at, offset, position, ended:false });
         const track = tracks.at(-1);
         this.onended = () => track.ended = true;
       } else hits++;
     };
     function playhead() {
-      const { node, at, position, latency } = tracks.at(-1);
-      return node.context.currentTime - at + position - latency;
+      const { node, at, position } = tracks.at(-1);
+      const ctx = node.context;
+      return ctx.currentTime - at + position - ctx.baseLatency - (ctx.outputLatency || 0);
     }
   `);
   await page.goto(`${server.origin}/kenpaku/`);

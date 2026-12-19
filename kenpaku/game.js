@@ -1,5 +1,5 @@
 import { beat, countIn, Duel } from './score.js?v=5';
-import { Music } from './music.js?v=5';
+import { Music } from './music.js?v=6';
 import { Stage } from './stage.js?v=5';
 import { logo } from './logo.js';
 
