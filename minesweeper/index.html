@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#101126">
+  <title>ほりほりスイーパー｜horiyuto Arcade</title>
+  <meta name="description" content="草むらをほって、ねむっているボムをよけるマインスイーパー。スマホのタップ・長押しとPCのマウスで遊べます。">
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABdElEQVR4AdSVsUpDQRBF56UVG/9A0EpbW0mv2CloJzZ+gOAfCIK/IFpFUEkj1gY7sRF5Fmoh7wesrYxcwsF1gm8jJmQSOJm3M7uzc29C0rAxvyZngIX5ZvcvDGpsfAdQXV5N2w9ebqxMcXXO5ZyI6wAKUJ1T4uuco4+vs47nABOjgEn74vOaWUrfhl6CPvTtZb/f4znAbNVDZdUQoa+PcRzgMzpcnzFRPs7ZMFFPwT04EccBJvJx/+LdhM/n1jojcvviO5BT8N96XAdWZndM6JsrUNrc3LA62KczQj0EeR/jOnD9dmyCiVHNeuryw1LI+33qIaj7GNcBP6lfL7ZOLcXXB13HceDptVMI/XoJr6Bzdm6C/F1711LIa49gTVRPoTsE+TgOMJGmE5o2hbrU1cG+9Kye1VNQJ8ZzgP/r7aVPS5EKsXrQLoSe65BagdKjreVuCvfEc4CJT+4bliI1grqe60Ah++m117otBGdH7gAD/Ba/AAAA//+gtAlpAAAABklEQVQDAPsDiQQIb6OKAAAAAElFTkSuQmCC">
+  <style>
+    :root {
+      color-scheme:dark; --night:#101126; --panel:#1d1e3b; --line:#373859; --paper:#faf9ff;
+      --gold:#ffdf73; --muted:#c3c6df; --mint:#7ee0a1; --pink:#ff9fae; --cell:32px;
+    }
+    * { box-sizing:border-box }
+    html { -webkit-text-size-adjust:100% }
+    body {
+      margin:0; color:var(--paper); line-height:1.5;
+      background:radial-gradient(90% 50% at 50% 0,#1d1e48,transparent) var(--night);
+      font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    }
+    button,input,select { font:inherit; color:inherit }
+    button { cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+    :focus-visible { outline:3px solid #76efff; outline-offset:2px }
+    [hidden] { display:none!important }
+    .sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap }
+    .spr { display:inline-block; flex:none; width:24px; height:24px; background:var(--spr) center/100% 100% no-repeat; image-rendering:pixelated }
+
+    .app {
+      display:grid; gap:8px; max-width:1100px; height:100vh; height:100dvh; margin:auto;
+      padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+      grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+      grid-template-areas:"top" "levels" "hud" "tools" "board" "status";
+    }
+    .top { grid-area:top; display:flex; align-items:center; gap:6px; min-height:44px }
+    .back { display:flex; align-items:center; min-height:44px; padding:0 4px; color:var(--muted); font-size:13px; font-weight:700; text-decoration:none; white-space:nowrap }
+    h1 {
+      flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:8px; margin:0;
+      font-size:clamp(16px,4.6vw,24px); font-weight:900; line-height:1.15; letter-spacing:.04em; text-shadow:0 2px #2c255d;
+    }
+    h1 span { word-break:keep-all; overflow-wrap:normal }
+    h1 .spr { width:30px; height:30px }
+    .ghost { min-height:44px; padding:6px 12px; border:1px solid var(--line); border-radius:22px; background:none; color:var(--muted); font-size:13px; font-weight:700; white-space:nowrap }
+    .sound { flex:none; width:44px; padding:0; background:var(--s-soundOn) center/28px 28px no-repeat; image-rendering:pixelated }
+    .sound[aria-pressed="false"] { background-image:var(--s-soundOff) }
+    .sound[data-problem="true"] { border-color:var(--pink); box-shadow:0 0 0 2px #ff9fae55 }
+
+    .levels { grid-area:levels; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px }
+    .levels button {
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:46px; padding:4px 2px;
+      border:1px solid var(--line); border-radius:10px; background:var(--panel); font-size:14px; font-weight:800; line-height:1.15;
+    }
+    .levels small { font:700 11px/1 Consolas,"Courier New",monospace; color:var(--muted) }
+    .levels [aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:#15142c }
+    .levels [aria-pressed="true"] small { color:#4a4060 }
+    .confirm { outline:3px dashed var(--gold); outline-offset:2px }
+
+    .hud {
+      grid-area:hud; display:flex; align-items:center; justify-content:space-between; gap:8px;
+      padding:5px 8px; border:1px solid var(--line); border-radius:12px; background:#191a36;
+    }
+    .meter {
+      display:flex; align-items:center; gap:6px; min-width:96px; padding:6px 10px; border-radius:8px; background:#0b0c20;
+      color:var(--gold); font:800 22px/1 Consolas,"Courier New",monospace; letter-spacing:.06em;
+    }
+    .meter output { flex:1; text-align:right }
+    .face {
+      width:52px; height:52px; border:2px solid #4b4c78; border-radius:12px; box-shadow:0 3px #090b1b;
+      background:var(--s-faceIdle) center/40px 40px no-repeat #2a2b52; image-rendering:pixelated;
+    }
+    .face[data-mood="press"] { background-image:var(--s-facePress) }
+    .face[data-mood="win"] { background-image:var(--s-faceWin) }
+    .face[data-mood="lose"] { background-image:var(--s-faceLose) }
+    .face:active { transform:translateY(2px); box-shadow:0 1px #090b1b }
+
+    .tools { grid-area:tools; display:flex; align-items:center; gap:10px }
+    .mode { display:flex; flex:none; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--panel) }
+    .mode button {
+      display:flex; align-items:center; justify-content:center; gap:4px; min-width:78px; min-height:44px; padding:4px 10px;
+      border:0; background:none; color:var(--muted); font-size:15px; font-weight:800;
+    }
+    .mode [aria-pressed="true"] { background:var(--mint); color:#12301f }
+    .hint { flex:1; min-width:0; margin:0; color:var(--muted); font-size:12px; line-height:1.45 }
+
+    .wrap {
+      grid-area:board; display:flex; min-height:0; overflow:auto; overscroll-behavior:contain;
+      padding:8px; border:1px solid var(--line); border-radius:14px; background:#16172f;
+    }
+    .wrap[data-mode="flag"] { border-color:var(--mint); box-shadow:inset 0 0 0 2px var(--mint) }
+    .board {
+      display:flex; flex-direction:column; margin:auto; padding:4px; border-radius:8px; background:#2b2342; box-shadow:0 4px #090b1b;
+      user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+    }
+    .row { display:flex }
+    .cell {
+      position:relative; flex:none; width:var(--cell); height:var(--cell); margin:0; padding:0; border:0; border-radius:0;
+      background:var(--s-hidden) center/100% 100% no-repeat; image-rendering:pixelated;
+      touch-action:manipulation; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+    }
+    .cell.pressed { background-image:var(--s-pressed) }
+    .cell.flag { background-image:var(--s-flag) }
+    .cell.n0 { background-image:var(--s-open0) }
+    .cell.n1 { background-image:var(--s-open1) }
+    .cell.n2 { background-image:var(--s-open2) }
+    .cell.n3 { background-image:var(--s-open3) }
+    .cell.n4 { background-image:var(--s-open4) }
+    .cell.n5 { background-image:var(--s-open5) }
+    .cell.n6 { background-image:var(--s-open6) }
+    .cell.n7 { background-image:var(--s-open7) }
+    .cell.n8 { background-image:var(--s-open8) }
+    .cell.mine { background-image:var(--s-mine) }
+    .cell.boom { background-image:var(--s-boom) }
+    .cell.wrong { background-image:var(--s-wrong) }
+    .cell:focus-visible { z-index:1; outline:3px solid #76efff; outline-offset:-3px }
+    .cell.holding::after {
+      content:""; position:absolute; inset:14%; border:3px solid #fff; border-radius:50%; pointer-events:none;
+      animation:hold var(--hold,450ms) linear forwards;
+    }
+    .cell.flash { animation:flash .3s steps(2) 3 }
+    @keyframes hold { from { opacity:0; transform:scale(1.5) } to { opacity:.95; transform:scale(.75) } }
+    @keyframes flash { 50% { filter:brightness(1.45) saturate(1.3) } }
+
+    /* Effects. Flags bounce, bombs burst, the board shakes or glows. Grass flying off opened cells
+       is drawn on one canvas (.tufts) by game.js, so a flood of hundreds of cells stays light.
+       The board clips its contents, and the shake moves what is inside it, so no effect can grow
+       the scroll area of .wrap (that would add a scrollbar and resize the cells). */
+    .board { position:relative; overflow:hidden; overflow:clip }
+    .tufts { position:absolute; left:0; top:0; pointer-events:none; image-rendering:pixelated }
+    .cell.plant { z-index:1; animation:plant .26s steps(4) }
+    .cell.burst::before {
+      content:""; position:absolute; inset:-90%; z-index:2; pointer-events:none; border-radius:50%;
+      background:radial-gradient(circle,#fff 0 14%,var(--gold) 15% 32%,#ff8f3d 33% 48%,#ff5d7300 50%);
+      opacity:0; transform:scale(.25); animation:burst .5s steps(5);
+    }
+    .board.shake > .row,.board.shake > .tufts { animation:shake .45s steps(6) }
+    .board.cleared { animation:glow 1.1s steps(6) 2 }
+    @keyframes plant { from { transform:scale(.75) } 60% { transform:scale(1.15) } to { transform:none } }
+    @keyframes burst { from { opacity:1; transform:scale(.25) } to { opacity:0; transform:scale(1.3) } }
+    @keyframes shake {
+      20% { transform:translate(-4px,2px) } 40% { transform:translate(4px,-2px) }
+      60% { transform:translate(-3px,-1px) } 80% { transform:translate(3px,1px) }
+    }
+    @keyframes glow { 50% { box-shadow:0 4px #090b1b,0 0 0 4px var(--gold),0 0 26px 6px #ffdf7380 } }
+    .confetti { position:fixed; inset:0; z-index:5; overflow:hidden; pointer-events:none }
+    .confetti i {
+      position:absolute; top:-14px; left:var(--x); width:var(--s); height:var(--s); background:var(--c);
+      animation:fall var(--t) cubic-bezier(.3,.6,.6,1) var(--wait) both;
+    }
+    @keyframes fall { to { transform:translate(var(--dx),calc(100vh + 30px)) rotate(var(--r)) } }
+    @media (prefers-reduced-motion:reduce) {
+      .tufts,.cell.burst::before,.confetti { display:none }
+      .cell.plant,.board.shake > .row,.board.shake > .tufts,.board.cleared { animation:none }
+    }
+
+    .status { grid-area:status; display:flex; align-items:center; gap:10px; min-height:44px }
+    #message { flex:1; min-width:0; margin:0; font-size:14px; font-weight:700; white-space:pre-line }
+    #message[data-tone="warn"] { color:var(--gold) }
+    #message[data-tone="win"] { color:var(--mint); font-size:16px }
+    #message[data-tone="lose"] { color:var(--pink); font-size:16px }
+    .primary {
+      flex:none; min-height:44px; padding:8px 18px; border:0; border-radius:22px; box-shadow:0 3px #8a6a1b;
+      background:var(--gold); color:#15142c; font-weight:900;
+    }
+
+    dialog {
+      width:min(440px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); padding:0;
+      border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--paper);
+    }
+    dialog::backdrop { background:#070815cc }
+    dialog form { display:grid; gap:14px; padding:16px }
+    dialog h2 { margin:0; font-size:18px }
+    fieldset { display:grid; gap:10px; margin:0; padding:10px 12px 12px; border:1px solid var(--line); border-radius:10px }
+    legend { padding:0 6px; color:var(--gold); font-weight:800 }
+    .fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+    .fields label,.field { display:grid; gap:4px; color:var(--muted); font-size:12px; font-weight:700 }
+    input[type="number"],select { width:100%; min-height:44px; padding:6px 8px; border:1px solid #4b4c78; border-radius:8px; background:#0f1026; font-size:16px }
+    input[type="range"] { width:100%; min-height:44px; margin:0; accent-color:var(--mint) }
+    #volume-value { color:var(--paper) }
+    input[aria-invalid="true"] { border-color:var(--pink); box-shadow:0 0 0 2px #ff9fae55 }
+    .note { margin:0; color:var(--muted); font-size:12px }
+    .error { margin:0; color:var(--pink); font-size:13px; font-weight:700; white-space:pre-line }
+    .error:empty { display:none }
+    .check { display:flex; align-items:flex-start; gap:8px; font-size:14px }
+    .check input { flex:none; width:22px; height:22px; margin:1px 0 0; accent-color:var(--mint) }
+    .rules { margin:0; padding-left:1.2em; color:#dedcf2; font-size:13px; line-height:1.65 }
+    .actions { display:flex; justify-content:flex-end }
+
+    @media (max-width:400px),(max-height:700px) {
+      .app { gap:6px; padding-top:max(6px,env(safe-area-inset-top)); padding-bottom:max(6px,env(safe-area-inset-bottom)) }
+      .top,.back,.ghost { min-height:40px }
+      .ghost { padding:4px 9px; font-size:12px }
+      .sound { width:40px; padding:0; background-size:24px 24px }
+      h1 { gap:5px; letter-spacing:0 }
+      h1 .spr { width:24px; height:24px }
+      .levels button { min-height:44px; font-size:12px }
+      .meter { min-width:80px; padding:5px 8px; font-size:19px }
+      .meter .spr { width:20px; height:20px }
+      .face { width:46px; height:46px; background-size:36px 36px }
+      .mode button { min-width:70px; font-size:14px; padding-inline:8px }
+      .hint { font-size:11px }
+      .wrap { padding:4px }
+    }
+    @media (max-height:520px) and (orientation:landscape) {
+      .app {
+        grid-template-columns:minmax(230px,300px) minmax(0,1fr); grid-template-rows:auto auto auto auto minmax(0,1fr);
+        grid-template-areas:"top board" "levels board" "hud board" "tools board" "status board";
+      }
+      .status { align-items:flex-start }
+      h1 { font-size:15px; letter-spacing:0 }
+      .back .wide { display:none }
+    }
+    @media (max-width:400px) {
+      .back .wide { display:none }
+      #message { font-size:13px }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../games/" aria-label="ゲーム一覧にもどる">‹ <span class="wide">ゲーム</span>一覧</a>
+      <h1><i class="spr" style="--spr:var(--s-faceIdle)"></i><span>ほりほり<wbr>スイーパー</span></h1>
+      <button type="button" class="ghost sound" id="sound-toggle" aria-pressed="true" aria-label="効果音" title="効果音のオン・オフ"></button>
+      <button type="button" class="ghost" id="open-settings" aria-haspopup="dialog">せってい</button>
+    </header>
+
+    <div class="levels" role="group" aria-label="むずかしさ">
+      <button type="button" data-level="easy" aria-pressed="false">かんたん<small>9×9</small></button>
+      <button type="button" data-level="normal" aria-pressed="false">ふつう<small>16×16</small></button>
+      <button type="button" data-level="hard" aria-pressed="false">むずかしい<small>30×16</small></button>
+      <button type="button" data-level="custom" aria-pressed="false">カスタム<small id="custom-size">12×12</small></button>
+    </div>
+
+    <section class="hud" aria-label="ゲームの状態">
+      <div class="meter" title="残りのボム（ボムの数−旗の数）">
+        <i class="spr" style="--spr:var(--s-iconBomb)"></i>
+        <span class="sr">残りのボム</span><output id="mines-left">000</output>
+      </div>
+      <button type="button" class="face" id="restart" data-mood="idle" title="リスタート" aria-label="リスタート"></button>
+      <div class="meter" title="経過時間（秒）">
+        <i class="spr" style="--spr:var(--s-iconClock)"></i>
+        <span class="sr">経過時間（秒）</span><output id="timer">000</output>
+      </div>
+    </section>
+
+    <div class="tools">
+      <div class="mode" role="group" aria-label="タップしたときの動き">
+        <button type="button" data-mode="dig" aria-pressed="true"><i class="spr" style="--spr:var(--s-iconShovel)"></i>ほる</button>
+        <button type="button" data-mode="flag" aria-pressed="false"><i class="spr" style="--spr:var(--s-iconFlag)"></i>はた</button>
+      </div>
+      <p class="hint" id="hint"></p>
+    </div>
+
+    <div class="wrap" id="wrap" data-mode="dig">
+      <div class="board" id="board" role="grid" aria-label="盤面"></div>
+    </div>
+
+    <div class="status">
+      <p id="message" role="status" aria-live="polite">
+        <noscript>JavaScript を有効にすると遊べます。</noscript>
+      </p>
+      <button type="button" class="primary" id="again" hidden>もういちど</button>
+    </div>
+  </div>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog" novalidate>
+      <h2 id="settings-title">せってい・あそびかた</h2>
+      <fieldset>
+        <legend>カスタムの盤面</legend>
+        <div class="fields">
+          <label>横のマス<input type="number" id="custom-width" inputmode="numeric" min="5" max="30" step="1" aria-describedby="custom-error"></label>
+          <label>縦のマス<input type="number" id="custom-height" inputmode="numeric" min="5" max="30" step="1" aria-describedby="custom-error"></label>
+          <label>ボムの数<input type="number" id="custom-mines" inputmode="numeric" min="1" step="1" aria-describedby="custom-note custom-error"></label>
+        </div>
+        <p class="note" id="custom-note"></p>
+        <p class="error" id="custom-error" aria-live="polite"></p>
+        <button type="button" class="primary" id="start-custom">この盤面ではじめる</button>
+      </fieldset>
+      <fieldset>
+        <legend>操作</legend>
+        <label class="check"><input type="checkbox" id="opt-longpress">長押しで旗を立てる・はずす（スマホ）</label>
+        <label class="field">長押しの長さ
+          <select id="opt-hold">
+            <option value="short">短め（0.3秒）</option>
+            <option value="normal">ふつう（0.45秒）</option>
+            <option value="long">長め（0.7秒）</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="opt-chord">数字をタップ・クリックして、まわりをまとめてほる</label>
+        <label class="field">マスの大きさ（入りきらないときは盤面をスクロール）
+          <select id="opt-size">
+            <option value="small">小さめ</option>
+            <option value="normal">ふつう</option>
+            <option value="large">大きめ</option>
+          </select>
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>音</legend>
+        <label class="check"><input type="checkbox" id="opt-sound">効果音を鳴らす</label>
+        <label class="field"><span>音量 <output id="volume-value"></output></span>
+          <input type="range" id="opt-volume" min="0" max="100" step="10">
+        </label>
+        <p class="error" id="sound-error" aria-live="polite"></p>
+      </fieldset>
+      <fieldset>
+        <legend>あそびかた</legend>
+        <ul class="rules">
+          <li>草むらの下に「ねぼすけボム」がかくれています。ボムのないマスをぜんぶほるとクリア。</li>
+          <li>数字は、まわり8マスにいるボムの数です。さいしょにほるマスとそのまわりにはボムはいません。</li>
+          <li>ボムだと思うマスには旗を。スマホは長押しか「はた」に切りかえてタップ、PCは右クリック。</li>
+          <li>旗の数が数字と同じになったら、数字をタップ（PCはクリック・中クリック）でまわりをまとめてほれます。</li>
+          <li>キーボード：矢印キーで移動、Enter・スペースでほる、F で旗。</li>
+          <li>効果音は右上のスピーカーでオン・オフできます。音量はここで変えられます。</li>
+        </ul>
+      </fieldset>
+      <div class="actions"><button class="primary" value="close">とじる</button></div>
+    </form>
+  </dialog>
+
+  <script src="engine.js"></script>
+  <script src="sprites.js"></script>
+  <script src="fx.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
