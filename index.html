@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#090e25">
   <title>horiyuto/work</title>
   <meta name="description" content="horiyutoが作ったゲーム、音楽ツール、学習サイトのまとめ。どれもブラウザですぐ見られます。">
   <meta property="og:title" content="horiyuto/work">
@@ -13,71 +13,94 @@
   <meta property="og:url" content="https://horiyuto.github.io/">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWklEQVR42mNkwAP+3w77D2Mzqq5ixKaGiYFCQDsDkJ2PjU81FzDiMnngw0DT7i1WNoYBuOKXKP+rrmJkgjFINQimnpFQ9OHTPAhTIrFpAlkdCzH+JNoCclwAAMoiKSRR440NAAAAAElFTkSuQmCC">
-  <style>
-    :root { color-scheme: dark }
-    body {
-      max-width: 46rem;
-      margin: 0 auto;
-      padding: 0 1.25rem 3rem;
-      background: #0d1117;
-      color: #f0f6fc;
-      font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
-      line-height: 1.75;
-    }
-    nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding: 1.25rem 0; font-size: .9375rem }
-    nav a { color: inherit; padding: .4rem 0; text-decoration: none }
-    nav a:hover { text-decoration: underline }
-    a { color: #4493f8; text-underline-offset: .2em }
-    h1, h2, p, ul { margin: 0 }
-    .intro { padding: clamp(2rem, 5vw, 3rem) 0; border-block: 1px solid #fff }
-    h1 { font-size: clamp(1.5rem, 6.6vw, 2.25rem); line-height: 1.4; margin-bottom: .75rem }
-    h2 { margin: 2.25rem 0 .75rem; font-size: 1.375rem; scroll-margin-top: 1rem }
-    ul { padding: 0; list-style: none }
-    li + li { margin-top: 1.25rem }
-    li a { font-size: 1.125rem; font-weight: 600 }
-    li p { margin-top: .25rem }
-    footer { margin-top: 3rem; font-size: .9375rem }
-  </style>
+  <link rel="stylesheet" href="workshop.css">
 </head>
 <body>
-  <nav aria-label="制作物のカテゴリー">
-    <a href="#games">ゲーム</a>
-    <a href="#music">音楽</a>
-    <a href="#learning">学習</a>
-  </nav>
+  <div class="sky" aria-hidden="true">
+    <div class="stars"></div>
+    <svg class="moon" viewBox="0 0 16 16">
+      <path fill="#ffbc68" d="M5 1h4v1H6v2H5v5h2v2h3v1h3v-1h2v2h-2v1h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V3h2z"/>
+      <path fill="#fff4ba" d="M5 1h4v1H7v2H6v4h1v2h2v1h4v-1h2v1h-1v1h-2v1H6v-1H4v-2H3V8H2V5h1V3h2z"/>
+      <path fill="#fff4ba" d="M12 2h1v1h1v1h-1v1h-1V4h-1V3h1z"/>
+    </svg>
+    <i class="meteor"></i>
+  </div>
+  <header>
+    <h1>
+      <svg viewBox="0 0 17 17" aria-hidden="true">
+        <path fill="#f38a4f" d="M7 2h3v3h2v1h4v4h-2v2h-2v4H9v-2H7v2H4v-4H2v-2H0V6h5V5h2z"/>
+        <path fill="#ffda72" d="M7 1h3v2h1v2h5v3h-2v2h-2v4h-2v-1H7v1H4v-4H2V8H0V6h5V5h1V3h1z"/>
+        <path fill="#fff8bd" d="M7 1h3v2H8v2H7v2H1V6h4V5h1V3h1z"/>
+        <path fill="#542c4a" d="M6 7h1v3H6zm4 0h1v3h-1z"/>
+      </svg>
+      <span>horiyuto<span class="slash">/</span>work</span>
+    </h1>
+    <a class="github" href="https://github.com/horiyuto" aria-label="GitHub: horiyuto">GitHub
+      <svg aria-hidden="true" viewBox="0 0 12 12"><path fill="currentColor" d="M2 1h9v9H9V5H8v1H7v1H6v1H5v1H4v1H3v1H1V9h1V8h1V7h1V6h1V5h1V4h1V3H2z"/></svg>
+    </a>
+  </header>
   <main>
-    <div class="intro">
-      <h1>horiyuto/work</h1>
-      <p>ゲームや音楽ツール、数学・物理の学習サイトを作っています。どれもブラウザで試せます。</p>
+    <div class="island">
+      <img src="workshop.webp" width="1560" height="1560" fetchpriority="high" draggable="false"
+        alt="星空に浮かぶブロックの工房。桜の木の下で、小さな双葉のロボットがゲーム筐体、ギター、シンセ、望遠鏡に囲まれています。">
+      <div class="lights" aria-hidden="true"></div>
+      <svg class="heart" aria-hidden="true" viewBox="0 0 9 8">
+        <path fill="#ff7793" d="M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/>
+        <path fill="#fff4e3" d="M1 1h2v1H2v1H1z"/>
+      </svg>
     </div>
-    <h2 id="games">ゲーム</h2>
-    <ul>
-      <li>
-        <a href="/games/">ゲームコレクション</a>
-        <p>リズムゲーム、フライト、レース、パズル、漢字クイズなど全12本。スマホ・PCで無料で遊べます。</p>
-      </li>
-    </ul>
-    <h2 id="music">音楽</h2>
-    <ul>
-      <li>
-        <a href="https://horiyuto.github.io/chord-roulette/">コードルーレット</a>
-        <p>歌いたくなるコード進行とリズムをランダムに提案。気に入ったループでコード譜も書けます。</p>
-      </li>
-      <li>
-        <a href="/pro800/">PRO-800 パネルエディタ</a>
-        <p>シンセ「PRO-800」をUSBでつなぎ、つまみの位置をブラウザで確認・操作できます（PC向け）。</p>
-      </li>
-    </ul>
-    <h2 id="learning">学習</h2>
-    <ul>
-      <li>
-        <a href="https://horiyuto.github.io/science-simulations/">動かして学ぶ理系</a>（開発中）
-        <p>大学以上の数学・物理を、手で動かせるシミュレーションで学ぶサイトです。</p>
-      </li>
-    </ul>
+    <nav aria-label="作品一覧">
+      <a id="games" href="/games/">
+        <span class="spot" aria-hidden="true" data-title="ゲームコレクション"></span>
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+          <path fill="#ce5073" d="M3 6h14v2h2v4h1v5h-4v-2h-2v-2H6v2H4v2H0v-5h1V8h2z"/>
+          <path fill="currentColor" d="M3 4h5v1h4V4h5v2h1v3h1v6h-3v-2h-2v-2H6v2H4v2H1V9h1V6h1z"/>
+          <path fill="#452440" d="M5 6h2v2h2v1H7v2H5V9H3V8h2z"/>
+          <path fill="#fff2d2" d="M12 8h2v2h-2zm3-2h2v2h-2z"/>
+        </svg>
+        ゲームコレクション <small>12本</small>
+      </a>
+      <a id="music" href="https://horiyuto.github.io/chord-roulette/">
+        <span class="spot" aria-hidden="true" data-title="コードルーレット"></span>
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+          <path fill="#ef8854" d="M6 6h5V5h6V4h1v11h-1v2h-5v-1h-1v-3h2v-1h3V8h-5v1H8v8H7v2H2v-1H1v-3h2v-1h3z"/>
+          <path fill="currentColor" d="M6 4h5V3h4V2h3v12h-1v1h-5v-1h-1v-2h2v-1h3V6h-5v1H8v9H7v1H2v-1H1v-2h2v-1h3z"/>
+        </svg>
+        コードルーレット
+      </a>
+      <a id="synth" href="/pro800/">
+        <span class="spot" aria-hidden="true" data-title="PRO-800 パネルエディタ"></span>
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+          <path fill="#428bad" d="M0 5H20V17H0z"/>
+          <path fill="currentColor" d="M0 3H20V15H0z"/>
+          <path fill="#fffbe5" d="M2 8h16v7H2z"/>
+          <path fill="#203251" d="M2 5h2v1H2zm4 0h2v1H6zm7 0h5v1h-5zM2 8h16v1h-3v3h-2V9h-3v3H8V9H7v3H5V9H2z"/>
+        </svg>
+        PRO-800 パネルエディタ <small>PC向け</small>
+      </a>
+      <a id="learning" href="https://horiyuto.github.io/science-simulations/">
+        <span class="spot" aria-hidden="true" data-title="動かして学ぶ理系"></span>
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+          <path fill="currentColor" d="M7 3h6v2h2v2h2v6h-2v2h-2v2H7v-2H5v-2H3V7h2V5h2z"/>
+          <path fill="#9262cb" d="M15 7h2v6h-2v2h-2v2H7v-2h3v-2h2v-2h2V9h1z"/>
+          <path fill="#ffe5a0" d="M16 4h4v4h-2v2h-3v1h-3v1H9v1H6v1H1v-1H0v-3h2V9h1v3h3v-1h3v-1h3V9h3V8h2V7h1V6h-2z"/>
+        </svg>
+        動かして学ぶ理系 <small>開発中</small>
+      </a>
+    </nav>
   </main>
-  <footer>
-    <a href="https://github.com/horiyuto">GitHub: horiyuto</a>
-  </footer>
+  <script>
+    const motion = matchMedia('(prefers-reduced-motion: no-preference) and (pointer: fine)');
+    const main = document.querySelector('main');
+    document.addEventListener('pointermove', event => {
+      if (!motion.matches || event.pointerType !== 'mouse') return;
+      main.style.setProperty('--x', event.clientX / innerWidth - .5);
+      main.style.setProperty('--y', event.clientY / innerHeight - .5);
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => {
+      main.style.removeProperty('--x');
+      main.style.removeProperty('--y');
+    });
+  </script>
 </body>
 </html>
