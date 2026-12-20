@@ -1,5 +1,12 @@
 let audio;
+let music;
+let source;
+let loading;
 let enabled = true;
+const LEVEL = 0.65;
+// 「くものうえの午後」, rendered by tools/make_bgm.py: 70 BPM, a 32-bar loop.
+// The file holds the loop's last beat before loopStart and its first beat after loopEnd.
+const BGM = { url: new URL('bgm.mp3', import.meta.url).href, loopStart: 60 / 70, loopEnd: 60 / 70 + 32 * 240 / 70 };
 const cues = {
   tap: [74, 81],
   accept: [69, 76, 81, 85],
@@ -9,6 +16,13 @@ const cues = {
   close: [72, 76, 79, 84, 83, 86],
   win: [69, 73, 76, 81, 85, 88, 90, 93],
 };
+
+// Fetch early so the music can start right after the first tap.
+const download = window.fetch ? fetch(BGM.url).then(response => {
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.arrayBuffer();
+}) : Promise.reject(new Error('fetch unavailable'));
+download.catch(() => {});
 
 function tone(ctx, time, pitch, duration, volume, wave, endPitch = pitch) {
   const osc = ctx.createOscillator();
@@ -25,46 +39,72 @@ function tone(ctx, time, pitch, duration, volume, wave, endPitch = pitch) {
   osc.stop(time + duration);
 }
 
-// 「上昇気流」: eight bars, rendered locally once for a gapless loop.
-function song() {
-  const beat = 60 / 112;
-  const mix = new OfflineAudioContext(1, Math.round(22050 * 32 * beat), 22050);
-  const harmony = [
-    [38, 57, 61, 66, 69], [40, 56, 59, 62, 68], [37, 56, 59, 64, 68], [42, 57, 61, 64, 69],
-    [38, 57, 61, 66, 69], [47, 57, 62, 66, 71], [40, 57, 59, 64, 68], [33, 56, 61, 64, 69],
-  ];
-  const tune = [
-    [0, 73, 76, 0, 78, 0, 81, 80], [76, 0, 71, 0, 0, 68, 71, 0],
-    [73, 0, 0, 76, 0, 80, 76, 73], [69, 0, 0, 0, 0, 71, 73, 0],
-    [0, 73, 76, 0, 78, 0, 81, 85], [83, 0, 78, 0, 0, 74, 78, 0],
-    [76, 0, 0, 73, 71, 0, 68, 0], [69, 0, 0, 0, 0, 64, 68, 69],
-  ];
-  harmony.forEach(([bass, ...chord], bar) => {
-    tune[bar].forEach((note, i) => {
-      const t = (bar * 4 + i / 2 + (i % 2) * .045) * beat;
-      if (note) {
-        tone(mix, t, note, .43, .055, 'triangle');
-        tone(mix, t, note + 12, .15, .013, 'sine');
-      }
-      if (i % 2) chord.forEach(n => tone(mix, t, n, .23, .013, 'triangle'));
-      if ([0, 3, 4, 6].includes(i)) tone(mix, t, bass + (i === 3 ? 12 : 0), .42, .065, 'triangle');
-      if (i % 4 === 0) tone(mix, t, 50, .14, .09, 'sine', 30);
-      if (i % 4 === 2) tone(mix, t, 75, .09, .023, 'triangle', 60);
-      tone(mix, t, 104, .036, .007, 'square', 99);
-    });
-  });
-  return mix.startRendering();
-}
-
 function audioError(error) {
   console.error(error);
   document.getElementById('notice').textContent = 'サウンドを再生できません。音声なしでも遊べます。';
 }
 
+function startMusic(buffer) {
+  if (source) return;
+  source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  source.loopStart = BGM.loopStart;
+  source.loopEnd = BGM.loopEnd;
+  source.connect(music);
+  const now = audio.currentTime;
+  music.gain.setValueAtTime(0, now);
+  music.gain.linearRampToValueAtTime(LEVEL, now + 2.5);
+  source.start(now, BGM.loopStart);
+}
+
+function loadMusic() {
+  loading ??= download
+    .then(data => new Promise((resolve, reject) => {
+      // Older Safari only supports the callback form.
+      const decoding = audio.decodeAudioData(data, resolve, reject);
+      if (decoding?.then) decoding.then(resolve, reject);
+    }))
+    .then(startMusic)
+    .catch(error => {
+      console.warn('BGM could not be loaded; sound effects still play.', error);
+      document.getElementById('notice').textContent = 'BGMを読み込めませんでした。効果音はそのまま鳴ります。';
+    });
+}
+
+// Must run inside a tap or key press the first time: browsers only start audio after a user gesture.
+function context() {
+  if (audio) return audio;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) {
+    audioError(new Error('Web Audio unavailable'));
+    enabled = false;
+    return null;
+  }
+  audio = new AC();
+  music = audio.createGain();
+  music.gain.value = 0;
+  music.connect(audio.destination);
+  // A silent buffer started inside the gesture unlocks audio on older iOS.
+  const silence = audio.createBufferSource();
+  silence.buffer = audio.createBuffer(1, 1, audio.sampleRate);
+  silence.connect(audio.destination);
+  silence.start(0);
+  loadMusic();
+  return audio;
+}
+
 function sync() {
   if (!audio) return;
-  if (enabled && !document.hidden) audio.resume().catch(audioError);
-  else audio.suspend().catch(audioError);
+  // Outside a gesture iOS may refuse to resume; the next tap tries again.
+  if (enabled && !document.hidden) audio.resume().catch(() => {});
+  else audio.suspend().catch(() => {});
+}
+
+function unlock() {
+  if (!enabled || document.hidden) return;
+  const ctx = context();
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 
 export function setAudio(on) {
@@ -74,22 +114,8 @@ export function setAudio(on) {
 
 export function play(name) {
   if (!enabled) return;
-  if (!audio) {
-    if (!window.AudioContext || !window.OfflineAudioContext) {
-      audioError(new Error('Web Audio unavailable'));
-      enabled = false;
-      return;
-    }
-    audio = new AudioContext();
-    song().then(buffer => {
-      const playing = audio.createBufferSource();
-      playing.buffer = buffer;
-      playing.loop = true;
-      playing.connect(audio.destination);
-      playing.start();
-    }).catch(audioError);
-  }
-  if (audio.state !== 'running') sync();
+  unlock();
+  if (!audio) return;
   const step = name === 'tap' ? .035 : .077;
   cues[name].forEach((pitch, i) => {
     const time = audio.currentTime + i * step;
@@ -98,4 +124,5 @@ export function play(name) {
   });
 }
 
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(type, unlock, true);
 document.addEventListener('visibilitychange', sync);

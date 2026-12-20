@@ -275,7 +275,9 @@ function render() {
 function switchTab(index) {
   tab = index;
   render();
-  $('desk').animate(reduced.matches ? [] : [{ opacity: .5 }, { opacity: 1 }], 160);
+  // Fade the freshly rendered cards, not #desk itself: after a dialog, Chrome sometimes left the
+  // animated #desk out of hit testing until its style was recalculated, so cards ignored taps.
+  if (!reduced.matches) for (const el of $('desk').children) el.animate([{ opacity: .5 }, { opacity: 1 }], 160);
 }
 
 function dialog(heading, content, action, onConfirm, back = '戻る') {
