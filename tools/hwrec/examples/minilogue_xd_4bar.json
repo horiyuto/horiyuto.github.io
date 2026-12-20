@@ -1,0 +1,25 @@
+{
+  "synth": "minilogue xd",
+  "midi_out": "minilogue xd SOUND",
+  "midi_channel": 1,
+  "audio_input": "1/2",
+  "audio_channels": "stereo",
+  "bars": 4,
+  "tail_bars": 1,
+  "time_signature": "4/4",
+  "name": "Am-F-C-G pad",
+  "notes": [
+    {"pitch": 57, "start": 0.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 60, "start": 0.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 64, "start": 0.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 53, "start": 4.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 57, "start": 4.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 60, "start": 4.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 52, "start": 8.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 55, "start": 8.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 60, "start": 8.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 55, "start": 12.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 59, "start": 12.0, "duration": 3.9, "velocity": 90},
+    {"pitch": 62, "start": 12.0, "duration": 3.9, "velocity": 90}
+  ]
+}
