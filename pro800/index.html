@@ -7,7 +7,7 @@
 <title>PRO-800 · Panel Editor</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#f1ede4;--dim:#a8a399;--amber:#ffad66;--ref:#6fe3d6;--print:#ebe8e1;--mono:Consolas,"SFMono-Regular",Menlo,monospace}
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");--ink:#f1ede4;--dim:#a8a399;--amber:#ffad66;--ref:#6fe3d6;--print:#ebe8e1;--mono:Consolas,"SFMono-Regular",Menlo,monospace}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.5 "Segoe UI","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;background:radial-gradient(120% 70% at 50% 0,#3b3834,#1c1b1a 58%,#0d0d0d) fixed #121212}
 main{max-width:1640px;margin:auto;padding:14px clamp(8px,2vw,32px) 0}
@@ -45,11 +45,11 @@ option{background:#232323}
 
 /* Instrument: wood cheeks + powder-coated front panel, laid out in real panel percentages. */
 .device{display:flex;filter:drop-shadow(0 24px 26px #000b) drop-shadow(0 5px 6px #000a)}
-.cheek{flex:0 0 clamp(10px,1.6vw,26px);border-radius:5px 2px 2px 5px;background:linear-gradient(90deg,#0009,#ffd2a41f 26%,#0000 52%,#0000 70%,#000a),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='480'%3E%3Cfilter id='w' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5 .007' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.42 0 0 0 .1 .22 0 0 0 .05 .13 0 0 0 .03 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='60' height='480' filter='url(%23w)'/%3E%3C/svg%3E") 0 0/100% auto,#3e2219;box-shadow:inset 0 1px 1px #f2c59a66,inset 0 -2px 3px #000b}
+.cheek{flex:0 0 clamp(10px,1.6vw,26px);border-radius:5px 2px 2px 5px;background:linear-gradient(90deg,#000a,#ffcf9f1c 18%,#ffcf9f0a 34%,#0000 55%,#0000 74%,#0009),var(--grain) 0 0/14px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='600'%3E%3Cfilter id='w' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .0045' numOctaves='5' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.3 0 0 0 .07 .15 0 0 0 .036 .09 0 0 0 .022 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='60' height='600' filter='url(%23w)'/%3E%3C/svg%3E") 0 0/100% auto,#30180f;background-blend-mode:normal,soft-light,normal;box-shadow:inset 0 1px 1px #f2c59a55,inset 0 -2px 3px #000b,inset 1px 0 #ffd9b018}
 .cheek.r{transform:scaleX(-1)}
-.panel{--u:1cqw;position:relative;flex:1;min-width:0;container-type:inline-size;aspect-ratio:3.14;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .16 0 0 0 -.055'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(80% 160% at 28% -20%,#ffffff0e,#0000 62%),linear-gradient(#303031,#272728 40%,#212122);box-shadow:inset 0 1px #ffffff42,inset 0 -1px #000,inset 1px 0 #ffffff14,inset -1px 0 #000a}
-.panel::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 calc(4*var(--u)) #0007}
-.art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.panel{--u:1cqw;position:relative;flex:1;min-width:0;container-type:inline-size;aspect-ratio:3.14;background:#262627;box-shadow:inset 0 1px #ffffff38,inset 0 -1px #000,inset 1px 0 #ffffff12,inset -1px 0 #000a}
+.panel::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 calc(3*var(--u)) #0005,inset 0 calc(.5*var(--u)) calc(.6*var(--u)) #0004}
+.art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform}
 .mods,.keypad{position:absolute;inset:0;pointer-events:none}
 .module,.controls,.prog{display:contents}
 .mtitle{display:none}
@@ -58,15 +58,15 @@ option{background:#232323}
 .dial{width:calc(6*var(--u));height:calc(6*var(--u));border-radius:50%;cursor:ns-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .dial.static{pointer-events:none;cursor:default}
 .face{position:absolute;inset:0}
-.scale{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scale{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:url(#fInk)}
 .scale line{stroke:var(--print);stroke-width:2.5;stroke-linecap:round}
 .scale text{fill:var(--print);font:700 10.5px Arial,Helvetica,sans-serif;text-anchor:middle;dominant-baseline:central}
-.knob{position:absolute;inset:25%;border-radius:50%;box-shadow:0 calc(.34*var(--u)) calc(.4*var(--u)) #000d,0 calc(.07*var(--u)) calc(.08*var(--u)) #000}
+.knob{position:absolute;inset:25%;border-radius:50%;box-shadow:0 calc(.1*var(--u)) calc(.05*var(--u)) #000,0 calc(.28*var(--u)) calc(.22*var(--u)) #000c,calc(.04*var(--u)) calc(.5*var(--u)) calc(.6*var(--u)) #0008}
 .grip,.ptr,.refw{position:absolute;inset:0;border-radius:50%;transform:rotate(var(--angle,0deg));transition:transform .14s ease-out}
-.grip{background:radial-gradient(#0000 60%,#0000006b 100%),repeating-conic-gradient(#0c0c0d 0 3.2deg,#2d2d30 4deg 5deg,#0c0c0d 5.8deg 7.5deg)}
-.cap{position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 38% 30%,#38383b,#232325 42%,#171718 75%,#0f0f10);box-shadow:inset 0 calc(.05*var(--u)) calc(.05*var(--u)) #ffffff30,inset 0 calc(-.08*var(--u)) calc(.12*var(--u)) #000c,0 0 calc(.06*var(--u)) #000}
-.ptr::before{content:"";position:absolute;left:45.5%;width:9%;top:2%;height:41%;border-radius:calc(.08*var(--u));background:linear-gradient(90deg,#d6d1c6,#fcf9f2 45%,#d6d1c6);box-shadow:0 0 calc(.06*var(--u)) #000a}
-.gloss{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 33% 25%,#ffffff26,#ffffff08 32%,#0000 55%),linear-gradient(160deg,#0000 50%,#00000047)}
+.grip{background:radial-gradient(#0000 62%,#00000059 100%),repeating-conic-gradient(#0b0b0c 0 3deg,#252528 4deg 5deg,#0b0b0c 6deg 7.5deg)}
+.cap{position:absolute;inset:9%;border-radius:50%;background:var(--grain) 0 0/calc(.7*var(--u)),radial-gradient(circle at 42% 30%,#2b2b2e,#1d1d1f 46%,#151516 78%,#0f0f10);background-blend-mode:soft-light,normal;box-shadow:inset 0 calc(.05*var(--u)) calc(.04*var(--u)) #ffffff24,inset 0 calc(-.08*var(--u)) calc(.12*var(--u)) #000c,0 0 calc(.06*var(--u)) #000}
+.ptr::before{content:"";position:absolute;left:45.8%;width:8.4%;top:2.5%;height:40%;border-radius:calc(.08*var(--u));background:linear-gradient(90deg,#c9c5bb,#f1eee7 45%,#cdc9bf);box-shadow:0 0 calc(.05*var(--u)) #000b}
+.gloss{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(70% 45% at 42% 14%,#ffffff1c,#ffffff05 55%,#0000 75%),linear-gradient(#0000 55%,#00000052)}
 .refw{display:none;transform:rotate(var(--ref,0deg))}
 .refw::before{content:"";position:absolute;left:50%;top:11.5%;width:6.5%;height:6.5%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ref);box-shadow:0 0 calc(.3*var(--u)) var(--ref)}
 .dirty .refw{display:block}
@@ -82,25 +82,25 @@ option{background:#232323}
 .dirty .value{color:var(--amber)}
 
 .sw{width:calc(1.45*var(--u));height:calc(2.85*var(--u));padding:0;border:0;border-radius:calc(.16*var(--u));background:none;box-shadow:none;-webkit-tap-highlight-color:transparent}
-.slot{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#050505,#171718 45%,#070707);box-shadow:inset 0 calc(.15*var(--u)) calc(.22*var(--u)) #000,0 calc(.05*var(--u)) 0 #ffffff21,0 calc(-.04*var(--u)) 0 #000a}
-.slot i{position:absolute;left:8%;right:8%;top:50%;height:47%;border-radius:calc(.09*var(--u));background:repeating-linear-gradient(#47474a 0 calc(.1*var(--u)),#121213 calc(.1*var(--u)) calc(.22*var(--u)));box-shadow:0 calc(.16*var(--u)) calc(.18*var(--u)) #000e,inset 0 calc(.05*var(--u)) #ffffff45,inset 0 calc(-.05*var(--u)) #000;transition:top .1s}
+.slot{position:absolute;inset:0;border-radius:inherit;background:var(--grain) 0 0/calc(.8*var(--u)),linear-gradient(90deg,#050505,#161617 45%,#070707);background-blend-mode:soft-light,normal;box-shadow:inset 0 calc(.15*var(--u)) calc(.22*var(--u)) #000,0 calc(.05*var(--u)) 0 #ffffff21,0 calc(-.04*var(--u)) 0 #000a}
+.slot i{position:absolute;left:8%;right:8%;top:50%;height:47%;border-radius:calc(.09*var(--u));background:linear-gradient(#ffffff14,#0000 40%,#0000003d),repeating-linear-gradient(#434346 0 calc(.09*var(--u)),#2a2a2c calc(.12*var(--u)),#111112 calc(.15*var(--u)) calc(.22*var(--u)));box-shadow:0 calc(.16*var(--u)) calc(.18*var(--u)) #000e,inset 0 calc(.05*var(--u)) #ffffff38,inset 0 calc(-.05*var(--u)) #000;transition:top .1s}
 .sw[data-pos=up] .slot i{top:3%}
 .sw[data-pos=mid] .slot i{top:26.5%}
 .sw.dirty .slot{box-shadow:inset 0 calc(.15*var(--u)) calc(.22*var(--u)) #000,0 0 0 calc(.1*var(--u)) #ffad66b0}
 .sw .stop,.sw .label{display:none}
 .sw .value{top:calc(50% - 2.55*var(--u))}
 
-.key{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(2.6*var(--u));height:calc(2.6*var(--u));transform:translate(-50%,-50%);padding:0;pointer-events:auto;border:calc(.11*var(--u)) solid #dad6cd;border-radius:calc(.42*var(--u));background:linear-gradient(#2b2b2d,#0f0f10);color:#f2efe8;font:700 calc(1.32*var(--u))/1 Arial,Helvetica,sans-serif;box-shadow:0 calc(.15*var(--u)) calc(.2*var(--u)) #000,inset 0 calc(.06*var(--u)) #ffffff2a}
+.key{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(2.6*var(--u));height:calc(2.6*var(--u));transform:translate(-50%,-50%);padding:0;pointer-events:auto;border:calc(.11*var(--u)) solid #d6d3cb;border-radius:calc(.42*var(--u));background:var(--grain) 0 0/calc(1*var(--u)),linear-gradient(#232325,#161617 55%,#0e0e0f);background-blend-mode:soft-light,normal;color:#ece9e2;font:700 calc(1.32*var(--u))/1 Arial,Helvetica,sans-serif;text-shadow:0 0 calc(.04*var(--u)) #fff6;box-shadow:0 calc(.06*var(--u)) 0 #000,0 calc(.2*var(--u)) calc(.25*var(--u)) #000c,inset 0 calc(.06*var(--u)) #ffffff1e,inset 0 calc(-.08*var(--u)) calc(.1*var(--u)) #0008}
 .key:active{transform:translate(-50%,-47%);background:linear-gradient(#19191b,#0a0a0b);box-shadow:0 calc(.05*var(--u)) calc(.08*var(--u)) #000}
 .encoder{position:absolute;left:21%;top:76%;width:calc(3.4*var(--u));height:calc(3.4*var(--u));transform:translate(-50%,-50%);border-radius:50%;cursor:ns-resize;touch-action:none;box-shadow:0 calc(.32*var(--u)) calc(.45*var(--u)) #000d,0 calc(.06*var(--u)) calc(.08*var(--u)) #000}
 .encoder .grip{--angle:var(--enc,0deg);background:repeating-conic-gradient(#0a0a0b 0 4deg,#444448 5.5deg 7deg,#0a0a0b 8.5deg 10deg)}
 .encoder .cap{inset:15%}
 .led7{position:absolute;left:3.6%;top:13.2%;width:10.2%;overflow:visible}
-.led7 polygon{fill:#ff3b27;opacity:.055}
+.led7 polygon{fill:#ff3b27;opacity:.07}
 .led7 polygon.on{opacity:1}
-.badge{position:absolute;left:16.1%;top:13.3%;width:10%;height:6.7%;display:grid;place-items:center;border-radius:calc(.45*var(--u));background:linear-gradient(#fdfcf8,#e4e1d9);box-shadow:inset 0 0 0 calc(.08*var(--u)) #b8b4ab,0 calc(.06*var(--u)) calc(.1*var(--u)) #000a;color:#141414;font:700 calc(1.6*var(--u))/1 "Times New Roman",Georgia,serif;font-variant:small-caps;letter-spacing:.03em}
+.badge{position:absolute;left:16.1%;top:13.3%;width:10%;height:6.7%;display:grid;place-items:center;border-radius:calc(.45*var(--u));background:var(--grain) 0 0/calc(1.2*var(--u)),linear-gradient(#f7f5f0,#e2dfd7);background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 calc(.08*var(--u)) #b8b4ab,0 calc(.06*var(--u)) calc(.1*var(--u)) #000a;color:#141414;font:700 calc(1.6*var(--u))/1 "Times New Roman",Georgia,serif;font-variant:small-caps;letter-spacing:.03em}
 
-#status{margin:10px 4px 0;min-height:1.5em;font-size:12.5px;color:#d8d2c6}
+#status{position:relative;margin:10px 4px 0;min-height:1.5em;font-size:12.5px;color:#d8d2c6}
 #status.error,#error{color:#ff9c80}
 .inspector{position:sticky;bottom:0;z-index:5;margin:12px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(190px,1fr) minmax(260px,1.7fr) auto;align-items:center;gap:6px 20px;background:linear-gradient(#202021f2,#151516f7);border:1px solid #ffffff1f;border-bottom:0;border-radius:12px 12px 0 0;box-shadow:0 -8px 24px #0007;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #topic{font:700 14px/1.35 var(--mono);letter-spacing:.3px}
@@ -122,6 +122,7 @@ dialog h2{font-size:18px;margin:0}
 dialog h3{font-size:14px;margin:16px 0 0}
 dialog p,dialog li{color:#cfcac2;line-height:1.7;font-size:13.5px}
 dialog p{margin:6px 0}
+dialog a{color:var(--ref)}
 dialog ul{padding-left:18px;margin:6px 0}
 dialog label{display:block;margin:14px 0 5px}
 dialog select{width:100%}
@@ -130,6 +131,35 @@ dialog select{width:100%}
 .dactions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 #diffList button{width:100%;display:flex;justify-content:space-between;gap:10px;margin:7px 0;text-align:left;font:13px var(--mono)}
 #diffList span{color:var(--amber)}
+.tools,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tools{gap:5px;margin-bottom:10px}
+.tools button{padding:6px 12px;font-size:13px}
+.tools [aria-expanded=true]{color:var(--ref);border-color:var(--ref);background:#18332f}
+.work{position:relative;z-index:1;margin-bottom:14px;padding:14px;border:1px solid #ffffff25;border-radius:10px;background:#1c1c1df5;box-shadow:0 6px 14px #0004}
+.work p,.work label,.note{font-size:13px;color:#ccc6ba}
+.work p{margin:6px 0}
+.work .row+.row{margin-top:10px}
+.work input,.work select{max-width:100%;min-width:0;accent-color:var(--ref)}
+.work input:not([type=range],[type=checkbox],[type=file]){background:#111;border:1px solid #ffffff38;border-radius:5px;padding:7px}
+.grow{flex:1 1 160px;min-width:0}
+.work strong{color:var(--ref);font:600 13px var(--mono)}
+.work output,.work .note,#jobText,#question{overflow-wrap:anywhere;white-space:pre-line}
+.work output{display:block;color:var(--amber);margin-top:6px}
+#locks label{font:12px var(--mono);padding:5px;background:#ffffff09;border-radius:4px;cursor:pointer}
+#wave{display:block;width:100%;height:104px;background:#101113;border-radius:6px;touch-action:none;cursor:crosshair;margin:10px 0}
+#libraryItems{width:100%;font:13px/1.6 var(--mono);padding:6px;background:#111}
+#libraryItems option{padding:4px}
+#libraryItems option:checked{background:#20544f}
+#progress{width:100%;accent-color:var(--ref)}
+#notice:empty{display:none}
+#notice{color:var(--amber);font-size:13px;overflow-wrap:anywhere;margin:0 0 10px}
+#notice.error{color:#ffa48a}
+@media(max-width:560px){
+ .tools{display:grid;grid-template-columns:1fr 1fr}
+ .work{padding:10px}
+ .work button{padding:7px 9px;font-size:13px}
+ .work input[type=text],.work input[type=search]{flex-basis:100%}
+}
 
 /* Phones and tablets: same parts, stacked into touch-sized sections. */
 @media (max-width:1079px){
@@ -187,10 +217,69 @@ dialog select{width:100%}
    <button id="openFile">.syx を開く</button><input type="file" id="file" hidden>
    <button id="refresh" hidden>本体から再読込</button>
    <button id="send" hidden aria-pressed="false">CC送信：オフ</button>
+   <button id="sendAll" hidden>全設定をCC送信</button>
    <button id="helpBtn">使い方</button>
    <button id="connect" class="primary"><i class="led"></i><span id="connection">MIDI 接続</span></button>
   </div>
  </header>
+ <nav class="tools" aria-label="音色ツール">
+  <button aria-controls="match" aria-expanded="false">音色まね</button>
+  <button aria-controls="library" aria-expanded="false">ライブラリ</button>
+  <button aria-controls="morph" aria-expanded="false">A ↔ B・ランダム</button>
+  <button aria-controls="store" aria-expanded="false">本体に保存</button>
+ </nav>
+ <section class="work" id="match" hidden>
+  <div class="row"><strong>SAMPLE</strong><input type="file" id="audioFile" accept="audio/*,.wav,.mp3" aria-label="音源ファイル"></div>
+  <p>音源はこの端末だけで解析します。シンセの単音が目立つ部分を、音の立ち上がりから波形上でドラッグしてください（0.2〜2秒）。</p>
+  <div id="clip" hidden>
+   <canvas id="wave" width="1400" height="140" aria-label="波形。開始・終了の秒数でも区間を指定できます"></canvas>
+   <div class="row">
+    <label>開始 <input type="number" min="0" step=".01" id="from" style="width:84px"> 秒</label>
+    <label>終了 <input type="number" min="0" step=".01" id="to" style="width:84px"> 秒</label>
+    <button id="zoom">選択部を拡大</button><button id="whole">全体</button>
+    <button id="listen">原音を聴く</button><button id="analyze" class="primary">解析してパネルに反映</button>
+    <button id="preview" disabled>推定音を聴く</button><button id="applyMatch" disabled>推定値に戻す</button>
+   </div>
+   <output id="result"></output>
+   <details id="finish" hidden><summary>実機で仕上げる（任意）</summary>
+    <p>PRO-800 の出力をオーディオインターフェースのライン入力に接続し、モニター音量を下げてください。CC送信オンで設定とテスト音を送り、入力を短時間録音して明るさを補正します。録音は保存しません。</p>
+    <div class="row"><button id="inputs">音声入力を検出</button><select class="grow" id="mic" aria-label="録音入力"></select><button id="measure">測定して補正</button></div>
+   </details>
+  </div>
+ </section>
+ <section class="work" id="library" hidden>
+  <div class="row"><strong>LIBRARY</strong><button id="backup">全400音色をバックアップ</button><button id="import">.syx を追加</button><input type="file" id="bankFile" accept=".syx" hidden></div>
+  <p>このブラウザ内に保存します。大切なデータはバックアップ回を選んで .syx に書き出してください。名前・タグ・★ はブラウザ内の整理用です。</p>
+  <div class="row">
+   <input class="grow" id="query" type="search" placeholder="名前・タグ・番号で検索" aria-label="音色を検索">
+   <select id="batch" class="grow" aria-label="保存グループ"></select><label><input type="checkbox" id="favorites"> ★ のみ</label>
+   <button id="exportList">検索結果を .syx に</button>
+  </div>
+  <div class="row"><select size="5" id="libraryItems" aria-label="保存済み音色"></select></div>
+  <div class="row"><button id="loadItem">選択音色をパネルへ</button><button id="restore">元の番号に復元</button><span class="note" id="count"></span></div>
+  <div class="row">
+   <input class="grow" type="text" id="alias" placeholder="名前" maxlength="64" aria-label="名前">
+   <input class="grow" type="text" id="tags" placeholder="タグ（例：パッド 夜）" maxlength="120" aria-label="タグ">
+   <label><input type="checkbox" id="star"> ★</label>
+   <button id="rename">選択音色の情報を更新</button><button id="saveItem" class="primary">パネルを新規保存</button>
+  </div>
+ </section>
+ <section class="work" id="morph" hidden>
+  <div class="row"><strong>MORPH</strong><button id="setA">現在を A に</button><span class="note" id="nameA">未設定</span><button id="setB">現在を B に</button><span class="note" id="nameB">未設定</span></div>
+  <div class="row">A <input class="grow" type="range" id="mix" value="0" disabled aria-label="AからBへ補間"> B <strong id="ratio">0%</strong></div>
+  <p>音色を切り替えて A と B を登録。スイッチは中間で切り替わります。チェックしたセクションはモーフ・ランダムの両方で固定します。</p>
+  <div class="row" id="locks"></div>
+  <div class="row"><label for="amount">変化量</label><input class="grow" type="range" id="amount" value="15"><strong id="depth">15%</strong><button id="vary">ランダム変化</button><button id="revert" disabled>変化前に戻す</button></div>
+ </section>
+ <section class="work" id="store" hidden>
+  <div class="row"><strong>PRESET</strong><label>保存先 <select id="slot"></select></label>
+   <input class="grow" id="patchName" type="text" placeholder="本体名（空欄なら元の名前）" maxlength="16" aria-label="本体名、半角英数字など16文字まで">
+   <button id="export">パネルを .syx に</button><input type="file" id="template" accept=".syx" hidden><button id="write">保存先を読み出して確認…</button>
+  </div>
+  <p>本体名は半角英数字・記号で16文字まで。元のダンプのパネル外の設定も引き継ぎます。ダンプのない音色は、本体保存なら保存先、書き出しなら選択した1音色分の .syx を土台にします。</p>
+  <p>本体への保存は CC 送信とは別です。確認後、上書き前の音色をライブラリに自動保存します。空き枠には書き込みません。ほかのエディターを閉じ、処理中は本体を操作しないでください。</p>
+ </section>
+ <div id="notice" role="status"></div>
  <div class="legend">
   <span><i class="lg-needle"></i>現在の位置</span>
   <span><i class="lg-dirty"></i>変更したつまみ</span>
@@ -234,11 +323,13 @@ dialog select{width:100%}
  <ul>
   <li>PCの Chrome／Edge、または Android の Chrome で使えます。Android は USB-C → USB-B ケーブルで本体とつなぎます。</li>
   <li>スマホで接続するには、このページを HTTPS のURLで開く必要があります。</li>
-  <li>iPhone／iPad はブラウザが Web MIDI に対応していないため、デモと .syx ファイルの表示・編集だけ使えます。</li>
+  <li>Web MIDI 非対応のブラウザでは、本体との通信以外の機能を使えます。</li>
   <li>本体は PRESET モード、MIDI CC を TxRx、Program Change の送信を有効にし、チャンネルを合わせてください。</li>
  </ul>
  <h3>安全のために</h3>
- <p>最初は受信のみです。「CC送信」をオンにしたときだけ、操作した項目と、テンキー・VALUEによる音色切替を本体へ送ります。音色を切り替えると本体の未保存の編集は消えます。本体メモリーへの書き込み機能はありません。</p>
+ <p>最初は受信のみです。「CC送信」オンでは、パネル操作・音色まね・モーフ・ランダムの結果とテンキー・VALUEでの切替を送ります。音色の切替や再読込で未保存の編集は失われるので、接続前にライブラリへ保存してください。接続後はライブラリからパネルに読み込み、「全設定をCC送信」で反映できます。</p>
+ <p>本体メモリーへの書き込みは「本体に保存」または「元の番号に復元」で内容を確認したときだけです。復元にはライブラリの「上書き前」または一括バックアップの音色を選びます。送信後に照合できなかった場合、再送せず本体の保存内容を確認してください。</p>
+ <p class="note">Behringer の公式ツールではありません（個人制作）。<a href="https://github.com/horiyuto/horiyuto.github.io/tree/main/pro800" target="_blank" rel="noopener">ソース</a>・<a href="https://github.com/horiyuto/horiyuto.github.io/tree/main/tools/synth-bridge" target="_blank" rel="noopener">AI 連携と録音（PC 用の実験版）</a></p>
 </dialog>
 <dialog id="midi">
  <div class="dhead"><h2>PRO-800 と接続</h2><button class="close" aria-label="閉じる">×</button></div>
@@ -254,6 +345,11 @@ dialog select{width:100%}
  <p>最初は読み出し専用です。SysExで選択番号と保存値を問い合わせます。本体で保存していない変更や、つまみの物理的な向きは読み出せません。</p>
 </dialog>
 <dialog id="diff"><div class="dhead"><h2>読込時からの変更</h2><button class="close" aria-label="閉じる">×</button></div><p>項目を選ぶとその操作子に移動します。</p><div id="diffList"></div></dialog>
+<dialog id="job">
+ <h2 id="jobTitle"></h2><p id="jobText"></p><progress id="progress"></progress>
+ <p id="question" class="amber"></p>
+ <div class="dactions"><button id="cancel">中止</button><button id="confirm" hidden>バックアップして上書き</button></div>
+</dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -304,8 +400,8 @@ function knobFace(bipolar){
  }
  return `<div class="face"><svg class="scale" viewBox="-50 -50 100 100" aria-hidden="true">${s}</svg><div class="refw"></div><div class="knob"><div class="grip"></div><div class="cap"></div><div class="ptr"></div><div class="gloss"></div></div></div>`;
 }
-let base={},live={},selected=15,list=[],index=0,source='DEMO',drag=null;
-let input=null,output=null,access=null,channel=0,tx=false,pending=null,timer,ready=false;
+let base={},live={},selected=15,list=[],index=0,source='DEMO',drag=null,panelName='';
+let input=null,output=null,access=null,channel=0,tx=false,pending=null,timer,ready=false,midiSession=false,aiWait=null,devMark=0;
 let entry='',entryTimer,progTarget=null,pcTimer,blinkTimer,encAngle=0;
 const fine=new Map();
 function control(mod,cc,label,x,y,tip,extra={}){
@@ -482,8 +578,27 @@ function buildArt(){
  top+='<circle cx="962" cy="189.5" r="4.6" fill="#121212" stroke="#4a4a4a" stroke-width=".5"/><circle cx="962" cy="189.5" r="3.3" fill="url(#ledr)" filter="url(#glow)"/>';
  [[30,8.2,20],[336,8.2,65],[662,8.2,110],[962,8.2,35],[30,310.3,80],[336,310.3,5],[662,310.3,50],[962,310.3,95]].forEach(([x,y,r])=>top+=`<g transform="translate(${x} ${y}) rotate(${r})"><circle r="6.6" fill="url(#screw)" stroke="#000" stroke-width=".6" filter="url(#drop)"/><path d="M-3.6 0H3.6M0 -3.6V3.6" stroke="#050505" stroke-width="1.5" stroke-linecap="round"/><path d="M-3.3 .7H3.3M.7 -3.3V3.3" stroke="#ffffff26" stroke-width=".45"/></g>`);
  $('art').innerHTML=`<defs>
-  <linearGradient id="plate" x2="0" y2="1"><stop offset="0" stop-color="#2f2f31"/><stop offset="1" stop-color="#222223"/></linearGradient>
-  <linearGradient id="key" x2="0" y2="1"><stop offset="0" stop-color="#2c2c2e"/><stop offset="1" stop-color="#0f0f10"/></linearGradient>
+  <linearGradient id="pbase" x2=".25" y2="1"><stop offset="0" stop-color="#2b2b2c"/><stop offset=".5" stop-color="#262627"/><stop offset="1" stop-color="#222223"/></linearGradient>
+  <radialGradient id="pfall" cx=".34" cy="-.1" r="1.25"><stop offset="0" stop-color="#fff" stop-opacity=".04"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>
+  <filter id="fPaint" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="2" seed="5"/>
+   <feDiffuseLighting surfaceScale="1.1" diffuseConstant="1" lighting-color="#fff"><feDistantLight azimuth="250" elevation="55"/></feDiffuseLighting>
+   <feComponentTransfer><feFuncR type="linear" slope=".16" intercept=".37"/><feFuncG type="linear" slope=".16" intercept=".37"/><feFuncB type="linear" slope=".16" intercept=".37"/></feComponentTransfer>
+   <feBlend in2="SourceGraphic" mode="overlay" result="fine"/>
+   <feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="3" seed="8"/>
+   <feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 .5 0 0 0 -.18"/>
+   <feBlend in2="fine" mode="soft-light" result="mottle"/>
+   <feComposite in="mottle" in2="SourceGraphic" operator="in"/>
+  </filter>
+  <filter id="fInk" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="2" seed="3" result="t"/>
+   <feDisplacementMap in="SourceGraphic" in2="t" scale=".4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+   <feGaussianBlur in="d" stdDeviation=".1" result="b"/>
+   <feColorMatrix in="t" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.25" result="a"/>
+   <feComposite in="b" in2="a" operator="arithmetic" k1=".14" k2=".88"/>
+  </filter>
+  <linearGradient id="plate" x2="0" y2="1"><stop offset="0" stop-color="#29292a"/><stop offset="1" stop-color="#1f1f20"/></linearGradient>
+  <linearGradient id="key" x2="0" y2="1"><stop offset="0" stop-color="#242426"/><stop offset=".55" stop-color="#171718"/><stop offset="1" stop-color="#0e0e0f"/></linearGradient>
   <linearGradient id="red" x2="0" y2="1"><stop offset="0" stop-color="#ff6b5a"/><stop offset="1" stop-color="#cf281c"/></linearGradient>
   <radialGradient id="nut" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#f4f4f2"/><stop offset=".55" stop-color="#a9a9a6"/><stop offset="1" stop-color="#5d5d5b"/></radialGradient>
   <radialGradient id="jin" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#121212"/></radialGradient>
@@ -494,7 +609,7 @@ function buildArt(){
   <radialGradient id="ledr" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffd2c6"/><stop offset=".35" stop-color="#ff3b28"/><stop offset="1" stop-color="#9a140c"/></radialGradient>
   <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.1" stdDeviation=".9" flood-color="#000" flood-opacity=".85"/></filter>
- </defs>${deco}<g fill="none" stroke="${PRINT}" stroke-width="2">${lines}</g><g fill="${PRINT}" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">${print}</g>${top}`;
+ </defs><rect width="1000" height="318.5" fill="url(#pbase)" filter="url(#fPaint)"/><rect width="1000" height="318.5" fill="url(#pfall)"/>${deco}<g filter="url(#fInk)"><g fill="none" stroke="${PRINT}" stroke-width="2">${lines}</g><g fill="${PRINT}" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">${print}</g></g>${top}`;
 }
 const SEG={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg','A':'abcefg','B':'cdefg','C':'adef','D':'bcdeg','-':'g','_':'d',' ':''};
 function buildLED(){
@@ -592,11 +707,15 @@ function update(cc,v){
  focusParam(cc);
 }
 const stepSize=cc=>cc===57?22:cc===60?43:64;
+function sendCC(cc,v){
+ const msg=params.get(cc).options?v*stepSize(cc):Math.round(v*127);
+ devMark++;
+ output.send([0xb0|channel,cc,msg]);
+}
 function edit(cc,v){
  if(pending)return;
  if(tx&&ready){
-  const msg=params.get(cc).options?v*stepSize(cc):Math.round(v*127);
-  try{output.send([0xb0|channel,cc,msg])}
+  try{sendCC(cc,v)}
   catch(err){fault('CC送信に失敗しました：'+err.message);return}
  }
  update(cc,v);
@@ -618,6 +737,11 @@ function choose(i){
  endDrag();
  index=i;
  const patch=list[i];
+ $('slot').value=patch.addr;$('patchName').value='';
+ panelName=patch.name;$('alias').value=panelName;$('tags').value='';$('star').checked=false;
+ $('export').textContent=patch.raw?'パネルを .syx に':'土台の .syx を選んで書き出し';
+ $('revert').disabled=true;previous=null;
+ $('notice').textContent='';
  base={...patch.data};live={...base};
  for(const cc of params.keys())draw(cc);
  renderLED(patch.num);
@@ -651,7 +775,7 @@ function gotoProgram(addr){
   if(!input){renderLED(list[index].num);status('MIDI 接続中のみ本体の音色を切り替えられます。');return}
   if(!(tx&&ready)){renderLED(list[index].num);status('本体の音色を切り替えるには「CC送信」をオンにしてください。');return}
   progTarget=addr;
-  try{output.send([0xb0|channel,0,Math.floor(addr/100)]);output.send([0xc0|channel,addr%100])}
+  try{devMark++;output.send([0xb0|channel,0,Math.floor(addr/100)]);output.send([0xc0|channel,addr%100])}
   catch(err){fault('音色の切替に失敗しました：'+err.message);return}
   renderLED(address(addr));
   status(address(addr)+' に切り替えました。保存値を読込中…');
@@ -723,7 +847,7 @@ function parsePatch({addr,data}){
   }
  }
  const name=String.fromCharCode(...data.slice(150,166)).split('\0')[0].replace(/[^\x20-\x7e]/g,'').trim();
- return {name:name||'名称なし',addr,num:address(addr),data:values};
+ return {name:name||'名称なし',addr,num:address(addr),data:values,raw:data};
 }
 function parseFile(bytes){
  const items=[];
@@ -736,23 +860,72 @@ function parseFile(bytes){
  if(!items.length)throw Error('ファイルが空です。');
  return items;
 }
+async function readFile(file){
+ if(file.size>2*1024*1024)throw Error('2 MB 以下の .syx を選択してください。');
+ return parseFile(new Uint8Array(await file.arrayBuffer()));
+}
 $('openFile').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';
  if(!file)return;
  try{
-  if(file.size>2*1024*1024)throw Error('2 MB 以下の .syx を選択してください。');
-  const items=parseFile(new Uint8Array(await file.arrayBuffer()));
+  const items=await readFile(file);
   stopMidi();load('FILE',items);
   status(`${items.length} 音色を読み込みました。本体へは送信しません。`);
  }catch(err){status('読込エラー：'+err.message,true)}
 };
+// Behringer PRO-800 Preset Structure, p.1: 78 = Write, address low/high.
+// Packing and variable-length names: samstaton/pro800, pro800.html (8300c7e).
+function encode(addr,raw){
+ if(!Number.isInteger(addr)||addr<0||addr>=400)throw Error('音色番号が範囲外です。');
+ const msg=[...header,0x78,addr&127,addr>>7];
+ for(let i=0;i<raw.length;i+=7){
+  const mask=msg.length;
+  msg.push(0);
+  for(let j=0;j<7&&i+j<raw.length;j++){
+   msg[mask]|=(raw[i+j]>>7)<<j;
+   msg.push(raw[i+j]&127);
+  }
+ }
+ return Uint8Array.from([...msg,0xf7]);
+}
+function materialize(patch,name=''){
+ if(!patch.raw)throw Error('元のダンプがありません。本体か .syx を読み込んでから編集してください。');
+ let raw=patch.raw.slice();
+ const view=new DataView(raw.buffer);
+ for(const [cc,p] of params){
+  const v=patch.data[cc];
+  if(!Number.isFinite(v)||v<0||(p.options?!Number.isInteger(v)||v>=p.options.length:v>1))throw Error('設定値が不正です：'+p.aria);
+  if(!p.options)view.setUint16(cc===37?142:5+2*(cc-8),Math.round(v*65535),true);
+  else if(cc>=74)raw[66]=(raw[66]&~(1<<(cc-74)))|(v<<(cc-74));
+  else raw[cc===65?71:cc===60?67:cc+7]=v;
+ }
+ if(name){
+  if(!/^[ -~]{1,16}$/.test(name))throw Error('本体名は半角英数字・記号で16文字までです。');
+  const chars=Array.from(name,c=>c.charCodeAt(0));
+  if(raw[4]===111){
+   // Byte 166 is LFO aftertouch, not part of the fixed 16-byte name.
+   raw.fill(0,150,166);raw.set(chars,150);
+  }else{
+   const end=raw.indexOf(0,150);
+   if(end<150||end>166)throw Error('旧形式の名前の終端が不明です。名前を空欄にしてください。');
+   raw=Uint8Array.from([...raw.slice(0,150),...chars,...raw.slice(end)]);
+  }
+ }
+ return raw;
+}
 function setTx(enable){
  tx=enable;
+ $('sendAll').hidden=!enable;
  $('send').textContent='CC送信：'+(tx?'オン':'オフ');
  $('send').setAttribute('aria-pressed',String(tx));
 }
 function syncUI(){
+ $('write').disabled=$('backup').disabled=!ready||!!pending;
+ $('restore').disabled=!ready||!!pending||!selectedItem()?.raw;
+ $('sendAll').disabled=!!pending;
+ for(const btn of document.querySelectorAll('.tools button'))btn.disabled=!!pending;
+ for(const panel of document.querySelectorAll('.work'))panel.inert=!!pending;
  $('connection').textContent=input?'MIDI · CH '+(channel+1):'MIDI 接続';
  $('connect').classList.toggle('online',!!input);
  $('disconnect').hidden=$('refresh').hidden=$('send').hidden=!input;
@@ -764,12 +937,13 @@ function syncUI(){
  inspect();
 }
 function stopMidi(keepIn=null,keepOut=null){
+ if(job?.midi)abortJob('MIDI 接続が切れました。');
  if(input){
   input.onmidimessage=null;
   if(input!==keepIn)input.close().catch(err=>status('入力を閉じられません：'+err.message,true));
   if(output!==keepOut)output.close().catch(err=>status('出力を閉じられません：'+err.message,true));
  }
- input=output=null;
+ input=output=null;devMark++;
  ready=false;pending=null;progTarget=null;
  clearTimeout(timer);clearTimeout(pcTimer);fine.clear();setTx(false);
  if(source==='MIDI')$('source').textContent='MIDI · 切断';
@@ -803,6 +977,32 @@ function request(addr,keepTx=false){
  catch(err){fault('読込要求に失敗しました：'+err.message)}
 }
 function receiveDump(bytes){
+ if(bytes.length===2&&bytes[0]===0xf0&&bytes[1]===0xf7){
+  if(slotWait)slotWait.resolve(null);
+  else if(pending&&pending.addr<400){
+   const addr=pending.addr;
+   clearTimeout(timer);pending=null;progTarget=null;ready=true;syncUI();
+   renderLED(list[index].num);
+   status(address(addr)+' は空き枠です。パネルは変更していません。');
+  }
+  return;
+ }
+ if(job?.midi&&header.every((v,i)=>bytes[i]===v)&&bytes[8]===1&&bytes[9]===0){
+  if(bytes[10]!==0)abortJob('本体が要求を拒否しました。');
+  return;
+ }
+ if(aiWait&&header.every((v,i)=>bytes[i]===v)&&bytes[8]===0x78&&bytes[9]+128*bytes[10]===510){
+  try{const d=decode(bytes);aiWait.resolve(d.data[5]+256*d.data[6])}catch(err){aiWait.reject(err)}
+  return;
+ }
+ if(slotWait&&header.every((v,i)=>bytes[i]===v)&&bytes[8]===0x78&&bytes[9]+128*bytes[10]===slotWait.addr){
+  try{
+   const patch=parsePatch(decode(bytes));
+   validateRecord(patch.raw);
+   slotWait.resolve(patch);
+  }catch(err){slotWait.reject(err)}
+  return;
+ }
  if(!pending||!header.every((v,i)=>bytes[i]===v)||bytes[8]!==0x78||bytes[9]+128*bytes[10]!==pending.addr)return;
  const dump=decode(bytes);
  if(dump.addr===510){
@@ -842,6 +1042,11 @@ function receive({data}){
  try{
   if(data[0]===0xf0){receiveDump(data);return}
   if((data[0]&15)!==channel)return;
+  if((data[0]&240)===0xb0||(data[0]&240)===0xc0)devMark++;
+  if(job){
+   if((data[0]&240)===0xc0)abortJob('音色が切り替わりました。本体から再読込してください。');
+   return;
+  }
   if((data[0]&240)===0xc0){request(510);return}
   if((data[0]&240)!==0xb0||data.length!==3)return;
   const [,cc,v]=data;
@@ -853,16 +1058,17 @@ function receive({data}){
  }catch(err){fault('受信エラー：'+err.message)}
 }
 for(let i=0;i<16;i++)$('channel').add(new Option('CH '+(i+1),i));
+const onPortState=({port})=>{
+ if((port===input||port===output)&&port.state==='disconnected')fault('機器が切断されました。');
+};
 $('connect').onclick=()=>{$('error').textContent='';$('midi').showModal()};
 $('refresh').onclick=()=>request(510);
 $('ports').onclick=async()=>{
  $('error').textContent='';$('ports').disabled=true;$('read').disabled=true;
  try{
   if(!navigator.requestMIDIAccess)throw Error('このブラウザは Web MIDI に対応していません。PCの Chrome／Edge か Android の Chrome で、HTTPS のページとして開いてください。');
-  access=await navigator.requestMIDIAccess({sysex:true});
-  access.onstatechange=({port})=>{
-   if((port===input||port===output)&&port.state==='disconnected')fault('機器が切断されました。');
-  };
+  access=await navigator.requestMIDIAccess({sysex:true});midiSession=true;
+  access.onstatechange=onPortState;
   for(const [id,ports] of [['input',access.inputs],['output',access.outputs]]){
    const sel=$(id);
    sel.replaceChildren(new Option('機器を選択',''));
@@ -890,6 +1096,791 @@ $('read').onclick=async()=>{
  }catch(err){$('error').textContent='接続に失敗：'+err.message}
  finally{$('read').disabled=$('ports').disabled=false}
 };
+function notice(text,error=false){
+ $('notice').textContent=text;$('notice').classList.toggle('error',error);
+}
+function action(id,fn){
+ $(id).onclick=async()=>{
+  try{await fn()}catch(err){notice(err.message,true)}
+ };
+}
+for(const btn of document.querySelectorAll('.tools button')){
+ btn.onclick=()=>{
+  const id=btn.getAttribute('aria-controls'),show=$(id).hidden;
+  for(const b of document.querySelectorAll('.tools button')){
+   const open=show&&b===btn;
+   $(b.getAttribute('aria-controls')).hidden=!open;
+   b.setAttribute('aria-expanded',open);
+  }
+  if(show&&id==='library')refreshLibrary().catch(err=>notice(err.message,true));
+ };
+}
+for(let n=0;n<400;n++)$('slot').add(new Option(address(n),n));
+function snapshot(){
+ return {...list[index],name:panelName,data:{...live}};
+}
+function applyValues(values,all=false){
+ if(pending)throw Error('読込完了を待ってください。');
+ let failed;
+ for(const cc of params.keys()){
+  const v=values[cc];
+  if(!all&&v===live[cc])continue;
+  if(tx&&ready&&!failed){
+   try{sendCC(cc,v)}catch(err){failed=err}
+  }
+  live[cc]=v;draw(cc);
+ }
+ inspect();
+ if(failed){fault('CC送信失敗：'+failed.message);throw Error('一部の設定を送れませんでした。接続を確認してください。')}
+ notice(tx&&ready?'CCで反映しました（本体には未保存）。':'パネルに反映しました。本体へは送信していません。');
+}
+action('sendAll',()=>applyValues(live,true));
+
+// A modal operation owns the MIDI request/response pair until it finishes.
+let job=null,slotWait=null;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function abortJob(message='中止しました。'){
+ if(!job)return;
+ job.error=Error(message);
+ slotWait?.reject(job.error);
+ job.answer?.(false);
+}
+function checkJob(){
+ if(job.error)throw job.error;
+ if(job.midi&&(!ready||!input||!output||pending))throw Error('MIDI 接続を確認してください。');
+}
+$('cancel').onclick=()=>abortJob();
+$('job').oncancel=e=>{e.preventDefault();if(!$('cancel').disabled)abortJob()};
+async function runJob(title,midi,fn){
+ if(job||pending||progTarget!==null)throw Error('現在の処理が終わるまでお待ちください。');
+ job={midi};
+ $('jobTitle').textContent=title;$('jobText').textContent=$('question').textContent='';
+ $('progress').removeAttribute('value');$('cancel').disabled=false;$('confirm').hidden=true;
+ $('job').showModal();
+ try{
+  checkJob();await fn();
+ }catch(err){
+  throw Error((job.sent?'送信済み・保存未確認。再送せず本体を確認してください。':'')+err.message);
+ }finally{
+  $('job').close();job=null;
+ }
+}
+async function readSlot(addr){
+ checkJob();
+ if(!Number.isInteger(addr)||addr<0||addr>=400)throw Error('音色番号が範囲外です。');
+ let timeout;
+ try{
+  return await new Promise((resolve,reject)=>{
+   slotWait={addr,resolve,reject};
+   timeout=setTimeout(()=>reject(Error(address(addr)+' から応答がありません。')),3500);
+   output.send([...header,0x77,addr&127,addr>>7,0xf7]);
+  });
+ }finally{clearTimeout(timeout);slotWait=null}
+}
+
+let database,records=[],visible=[];
+async function libraryDB(){
+ if(database)return database;
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('pro800-library',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('patches',{keyPath:'id',autoIncrement:true});
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   database=req.result;
+   database.onversionchange=()=>{database.close();database=null};
+   resolve(database);
+  };
+ });
+}
+async function transaction(mode,operation){
+ const db=await libraryDB();
+ return new Promise((resolve,reject)=>{
+  const t=db.transaction('patches',mode,{durability:'strict'});
+  t.onabort=()=>reject(t.error||Error('ライブラリに保存できません。'));
+  const request=operation(t.objectStore('patches'));
+  t.oncomplete=()=>resolve(request?.result);
+ });
+}
+function addRecords(items,group){
+ const stamp=new Date().toISOString();
+ return transaction('readwrite',store=>{
+  for(const {name,addr,num,data,raw} of items)store.add({name,addr,num,data,raw,group,stamp,tags:'',star:false});
+ });
+}
+const selectedItem=()=>visible.find(r=>String(r.id)===$('libraryItems').value);
+function selection(){
+ const r=selectedItem();
+ $('loadItem').disabled=$('rename').disabled=!r;
+ $('restore').disabled=!ready||!!pending||!r?.raw;
+ $('alias').value=r?.name??panelName;
+ $('tags').value=r?.tags||'';$('star').checked=!!r?.star;
+}
+function filterLibrary(){
+ const q=$('query').value.trim().toLowerCase(),group=$('batch').value;
+ visible=records.filter(r=>(!group||r.stamp===group)&&(!$('favorites').checked||r.star)&&
+  `${r.name} ${r.tags} ${r.num} ${r.group}`.toLowerCase().includes(q));
+ $('libraryItems').replaceChildren(...visible.map(r=>new Option(`${r.star?'★ ':'  '}${r.num}  ${r.name}  ${r.tags}  · ${r.group} ${new Date(r.stamp).toLocaleString()}`,r.id)));
+ $('libraryItems').selectedIndex=-1;
+ $('count').textContent=`${visible.length} / ${records.length} 音色`;
+ $('exportList').disabled=!visible.length||visible.length>400;
+ selection();
+}
+async function refreshLibrary(reset=false){
+ records=await transaction('readonly',store=>store.getAll());
+ records.sort((a,b)=>b.stamp.localeCompare(a.stamp)||a.addr-b.addr);
+ const group=$('batch').value;
+ const batches=new Map(records.filter(r=>r.group!=='手動').map(r=>[r.stamp,r.group]));
+ $('batch').replaceChildren(new Option('すべての保存回',''),...[...batches].map(([s,g])=>new Option(g+' '+new Date(s).toLocaleString(),s)));
+ if(reset){$('query').value='';$('favorites').checked=false}
+ else if(batches.has(group))$('batch').value=group;
+ filterLibrary();
+}
+for(const id of ['query','favorites','batch'])$(id).oninput=filterLibrary;
+$('libraryItems').onchange=selection;
+function metadata(){
+ return {name:$('alias').value.trim()||panelName,tags:$('tags').value.trim(),star:$('star').checked};
+}
+action('saveItem',async()=>{
+ const item={...snapshot(),...metadata(),group:'手動',stamp:new Date().toISOString()};
+ delete item.id;
+ await transaction('readwrite',s=>s.add(item));
+ await refreshLibrary(true);notice(item.name+' をライブラリに保存しました。');
+});
+action('rename',async()=>{
+ const item={...selectedItem(),...metadata()};
+ await transaction('readwrite',s=>s.put(item));
+ await refreshLibrary();notice('整理用の情報を更新しました。');
+});
+action('loadItem',()=>{
+ const item=selectedItem();
+ load('LIB',[item]);selection();
+ status('ライブラリから読み込みました。まだ本体には送っていません。');
+});
+$('import').onclick=()=>$('bankFile').click();
+$('bankFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ try{
+  const items=await readFile(file);
+  await addRecords(items,'読込');await refreshLibrary(true);notice(`${items.length} 音色を追加しました。`);
+ }catch(err){notice(err.message,true)}
+};
+function download(messages,name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(messages,{type:'application/octet-stream'}));
+ a.download='PRO800-'+name+'.syx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function exportPanel(raw){
+ const addr=Number($('slot').value);
+ const data=materialize({raw,data:live},$('patchName').value.trim());
+ validateRecord(data);
+ download([encode(addr,data)],address(addr));
+}
+action('export',()=>{
+ if(list[index].raw)exportPanel(list[index].raw);
+ else $('template').click();
+});
+$('template').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ try{
+  const items=await readFile(file);
+  if(items.length!==1)throw Error('土台には1音色だけの .syx を選択してください。');
+  exportPanel(items[0].raw);
+ }catch(err){notice(err.message,true)}
+};
+action('exportList',()=>{
+ if(new Set(visible.map(r=>r.addr)).size!==visible.length)throw Error('同じ番号が複数あります。保存回や検索で絞り込んでください。');
+ download(visible.map(r=>encode(r.addr,materialize(r))),visible.length===1?visible[0].num:'bank');
+});
+action('backup',()=>runJob('全音色をバックアップ',true,async()=>{
+ const items=[];
+ for(let n=0;n<400;n++){
+  $('jobText').textContent=`${address(n)} を読込中　${n} / 400`;
+  $('progress').value=n/400;
+  const patch=await readSlot(n);
+  if(patch)items.push(patch);
+  await wait(150);
+ }
+ checkJob();$('cancel').disabled=true;
+ if(!items.length)throw Error('400枠すべてが空きです。保存する音色はありません。');
+ await addRecords(items,'一括');await refreshLibrary(true);
+ $('batch').value=records[0].stamp;filterLibrary();
+ notice(`400枠中 ${items.length} 音色を保存しました（空き ${400-items.length}）。「検索結果を .syx に」で書き出せます。`);
+}));
+const identical=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function validateRecord(raw){
+ // v109 includes a 167-byte example in Defros' capture. Never persist or
+ // write a spliced reply longer than the supported record for its version.
+ const max={109:167,110:168,111:173}[raw[4]];
+ if(!max||raw.length<(raw[4]===111?173:150)||raw.length>max||
+    new DataView(raw.buffer,raw.byteOffset,raw.byteLength).getUint32(0,true)!==0x006116a5)
+  throw Error('ダンプの長さまたは形式が不正です。');
+}
+function writeSlot(addr,patch,name){
+ return runJob('本体メモリーへの保存',true,async()=>{
+  const original=await readSlot(addr);
+  if(!original)throw Error('空き枠は復元用ダンプが取れないため、書き込みません。');
+  const raw=materialize({...patch,raw:patch.raw||original.raw},name);
+  const next=parsePatch({addr,data:raw});
+  validateRecord(raw);
+  $('jobText').textContent=`${output.name} ／ ${original.num}`;
+  $('question').textContent=`現在：${original.name}\n保存後：${next.name}\n${original.num} を上書きします。元の音色はライブラリに残ります。`;
+  $('confirm').hidden=false;
+  const yes=await new Promise(resolve=>{
+   job.answer=resolve;$('confirm').onclick=()=>resolve(true);
+  });
+  job.answer=null;$('confirm').hidden=true;
+  if(!yes)throw job.error;
+  checkJob();$('question').textContent='上書き前の音色を保存中…';
+  await addRecords([original],'上書き前');
+  $('batch').value='';$('query').value='';$('favorites').checked=false;
+  const current=await readSlot(addr);
+  checkJob();
+  if(!current||!identical(current.raw,original.raw))throw Error('保存先の内容が変わったため送信を中止しました。');
+  $('cancel').disabled=true;$('question').textContent='送信・照合中…';
+  devMark++;output.send(encode(addr,raw));job.sent=true;
+  // FW 1.4.6 acknowledges before committing (steinachim/pro800_manager_plugin,
+  // docs/Pro800SysExMessages.md). Poll reads only; never retry a write.
+  const until=performance.now()+3000;
+  let saved;
+  do{
+   await wait(300);
+   saved=await readSlot(addr);
+   checkJob();
+   if(saved&&identical(saved.raw,raw))break;
+   saved=null;
+  }while(performance.now()<until);
+  if(!saved)throw Error('再読込した内容が一致しません。');
+  job.sent=false;
+  notice(`${saved.num}「${saved.name}」を保存・照合しました。元の音色は「上書き前」にあります。`);
+  if(!$('library').hidden)await refreshLibrary(true);
+ });
+}
+action('write',()=>writeSlot(Number($('slot').value),snapshot(),$('patchName').value.trim()));
+action('restore',()=>{
+ const item=selectedItem();
+ return writeSlot(item.addr,item,'');
+});
+
+let previous=null;
+const ends={},locks=new Map();
+for(const m of MODULES){
+ const label=document.createElement('label'),box=document.createElement('input');
+ box.type='checkbox';locks.set(m.title,box);
+ label.append(box,m.title);$('locks').append(label);
+}
+for(const side of ['A','B'])$('set'+side).onclick=()=>{
+ ends[side]={...live};
+ $('name'+side).textContent=panelName;
+ $('mix').disabled=!ends.A||!ends.B;
+ $('mix').value=side==='A'?0:100;$('ratio').textContent=$('mix').value+'%';
+};
+function transform(fn){
+ const values={...live};
+ for(const [cc,p] of params)if(!locks.get(p.group).checked)values[cc]=fn(cc,p.options);
+ applyValues(values);
+}
+$('mix').oninput=()=>{
+ const t=Number($('mix').value)/100;
+ $('ratio').textContent=$('mix').value+'%';
+ transform((cc,options)=>options?(t<.5?ends.A:ends.B)[cc]:ends.A[cc]*(1-t)+ends.B[cc]*t);
+};
+$('amount').oninput=()=>$('depth').textContent=$('amount').value+'%';
+action('vary',()=>{
+ const amount=Number($('amount').value)/100;
+ previous={...live};$('revert').disabled=false;
+ transform((cc,options)=>options?(Math.random()<amount?Math.floor(Math.random()*options.length):live[cc]):
+  clamp(live[cc]+amount*(2*Math.random()-1)));
+});
+action('revert',()=>{transform(cc=>previous[cc]);$('revert').disabled=true});
+
+// Offline approximation for matching a single note, not a hardware emulation.
+const rate=16000,gateRatio=.75;
+function envelope(p,attack,length){
+ const a=.003+1.5*p[attack]**2,d=.005+1.5*p[attack-1]**2;
+ const s=p[attack-2],r=.01+2*p[attack-3]**2;
+ const gate=length*gateRatio/rate;
+ const held=t=>t<a?t/a:s+(1-s)*Math.max(0,1-(t-a)/d);
+ const end=held(gate);
+ return t=>t<gate?held(t):end*Math.max(0,1-(t-gate)/r);
+}
+function oscillator(x,saw,tri,pulse,pw){
+ return saw*(2*x-1)+tri*(1-4*Math.abs(x-.5))+pulse*(x<pw?1:-1);
+}
+function synth(p,hz,length){
+ const out=new Float32Array(length),amp=envelope(p,25,length),filter=envelope(p,21,length);
+ const a=hz*2**((p[8]-.5)*4)/rate,b=hz*2**((p[11]-.5)*4+(p[14]-.5)/6)/rate;
+ const speed=.15*2**(7*p[28]),glide=.5*p[30]**2,voices=p[65]?3:1;
+ const cutoff=50*2**(7.2*p[15])*(hz/220)**(p[60]*.5);
+ const damping=1.35-1.16*p[16],depth=(p[17]-.5)*8;
+ let seed=17,hold=0,cycle=-1,lo1=0,band1=0,lo2=0,band2=0;
+ const phasesA=[0,.19,.67],phasesB=[0,.43,.85],detune=[1,.995,1.005];
+ for(let i=0;i<length;i++){
+  const t=i/rate,env=filter(t),phase=t*speed,x=phase%1;
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+  const noise=seed/2147483648-1;
+  if(cycle!==Math.floor(phase)){cycle=Math.floor(phase);hold=noise}
+  const lfo=p[29]*(p[57]===0?(x<.5?1:-1):p[57]===1?1-4*Math.abs(x-.5):
+   p[57]===2?hold:p[57]===3?Math.sin(2*Math.PI*x):p[57]===4?noise:2*x-1);
+  const pitch=2**(.12*lfo*p[74]-(t<glide?(1-t/glide)*.25:0));
+  const pw=lfo*p[76]*.45,wa=.02+.96*clamp(p[10]+pw),wb=.02+.96*clamp(p[13]+pw);
+  let signal=0,mod=0;
+  for(let j=0;j<voices;j++){
+   const step=pitch*detune[j];
+   let y=phasesB[j]+b*step;
+   if(y>=1&&p[54])phasesA[j]=0;
+   y=phasesB[j]=y%1;
+   const oscB=oscillator(y,p[51],p[52],p[53],wb);
+   const poly=(p[26]-.5)*2*env+p[27]*oscB;
+   const z=phasesA[j]=(phasesA[j]+a*step*2**(p[55]*poly))%1;
+   signal+=p[9]*oscillator(z,p[48],p[49],p[50],wa)+p[12]*oscB;
+   mod+=poly;
+  }
+  const input=Math.tanh(1.4*(signal/voices+noise*p[37]));
+  const fc=Math.min(rate*.425,Math.max(20,cutoff*2**(depth*env+3*lfo*p[75]+2*mod*p[56]/voices)));
+  // Two cascaded state-variable low passes give four poles.
+  const g=Math.tan(Math.PI*fc/rate),k=1/(1+g*(g+damping));
+  const v1=k*(band1+g*(input-lo1)),v2=lo1+g*v1;
+  band1=2*v1-band1;lo1=2*v2-lo1;
+  const v3=k*(band2+g*(v2-lo2)),v4=lo2+g*v3;
+  band2=2*v3-band2;lo2=2*v4-lo2;
+  out[i]=v4*amp(t);
+ }
+ return out;
+}
+function pitchOf(samples){
+ let best=0,start=0;
+ for(let i=0;i+1024<=samples.length;i+=256){
+  let sum=0;
+  for(let j=i;j<i+1024;j++)sum+=samples[j]**2;
+  if(sum>best){best=sum;start=i}
+ }
+ if(best<1e-7)throw Error('音が小さすぎます。入力レベルや区間を確認してください。');
+ const corr=[];
+ for(let lag=0;lag<=400;lag++){
+  let xy=0,power=0;
+  for(let i=start;i<start+624;i++){
+   const a=samples[i],b=samples[i+lag];
+   xy+=2*a*b;power+=a*a+b*b;
+  }
+  corr.push(xy/(power||1));
+ }
+ const peaks=[];
+ for(let i=11;i<400;i++)if(corr[i]>corr[i-1]&&corr[i]>=corr[i+1])peaks.push(i);
+ if(!peaks.length)throw Error('音程を検出できません。単音を選んでください。');
+ const max=Math.max(...peaks.map(i=>corr[i]));
+ let lag=peaks.find(i=>corr[i]>=max-.035);
+ let multiple=1;
+ for(const i of peaks){
+  const n=Math.round(i/lag);
+  if(n>1&&Math.abs(i/n-lag)<.6&&corr[i]>=max-.02)multiple=n;
+ }
+ if(multiple>1)lag=peaks.find(i=>Math.round(i/lag)===multiple&&Math.abs(i/multiple-lag)<.6&&corr[i]>=max-.02);
+ const delta=.5*(corr[lag-1]-corr[lag+1])/(corr[lag-1]+corr[lag+1]-2*corr[lag]);
+ return {hz:rate*multiple/(lag+delta),clarity:corr[lag]};
+}
+
+// Hann-windowed radix-2 FFT, retaining both time evolution and weak partials.
+const fftSize=1024;
+const hann=Float64Array.from({length:fftSize},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/fftSize));
+const cosTable=hann.map((_,i)=>Math.cos(-2*Math.PI*i/fftSize));
+const sinTable=hann.map((_,i)=>Math.sin(-2*Math.PI*i/fftSize));
+function spectrum(samples,start){
+ const re=new Float64Array(fftSize),im=new Float64Array(fftSize);
+ for(let i=0,j=0;i<fftSize;i++){
+  re[j]=samples[start+i]*hann[i];
+  let bit=fftSize>>1;
+  while(j&bit){j^=bit;bit>>=1}
+  j|=bit;
+ }
+ for(let n=2;n<=fftSize;n*=2){
+  for(let i=0;i<fftSize;i+=n){
+   for(let j=0;j<n/2;j++){
+    const a=i+j,b=a+n/2,k=j*fftSize/n;
+    const x=re[b]*cosTable[k]-im[b]*sinTable[k],y=re[b]*sinTable[k]+im[b]*cosTable[k];
+    re[b]=re[a]-x;im[b]=im[a]-y;re[a]+=x;im[a]+=y;
+   }
+  }
+ }
+ const bins=new Float32Array(fftSize/2);
+ for(let i=1;i<bins.length;i++)bins[i]=Math.sqrt(re[i]**2+im[i]**2);
+ return bins;
+}
+function features(samples,hz){
+ const levels=new Float32Array(40),bins=new Float32Array(8*fftSize/2);
+ let energy=0,weighted=0,other=0,peak=0;
+ for(let i=0;i<samples.length;i++)levels[Math.floor(i*40/samples.length)]+=samples[i]**2;
+ const rms=Math.sqrt(Math.max(...levels))||1;
+ for(let i=0;i<levels.length;i++)levels[i]=Math.sqrt(levels[i])/rms;
+ for(let j=0;j<8;j++){
+  const frame=spectrum(samples,Math.round((samples.length-fftSize)*(j+.5)/8));
+  for(let i=1;i<frame.length;i++){
+   const f=i*rate/fftSize,power=frame[i]**2;
+   energy+=power;weighted+=power*f;peak=Math.max(peak,frame[i]);
+   if(Math.abs(f-Math.round(f/hz)*hz)>Math.max(26,.018*f))other+=power;
+  }
+  bins.set(frame,j*frame.length);
+ }
+ for(let i=0;i<bins.length;i++)bins[i]=Math.log1p(80*bins[i]/(peak||1));
+ return {bins,levels,brightness:weighted/(energy||1),other:other/(energy||1)};
+}
+function distance(a,b){
+ let tone=0,level=0;
+ for(let i=0;i<a.bins.length;i++)tone+=(a.bins[i]-b.bins[i])**2;
+ for(let i=0;i<a.levels.length;i++)level+=(a.levels[i]-b.levels[i])**2;
+ return tone/8+level*3;
+}
+function seedPatch(){
+ const p={};
+ for(const cc of params.keys())p[cc]=0;
+ for(const cc of [8,10,11,13,14,17,26])p[cc]=.5;
+ return {...p,9:.7,15:.6,16:.2,18:.3,19:.4,20:.4,22:.35,23:.7,24:.4,25:.1,28:.5,48:1};
+}
+async function estimate(samples,progress){
+ const {hz,clarity}=pitchOf(samples),target=features(samples,hz);
+ const length=samples.length;
+ let best=seedPatch(),score=Infinity,initial,steps=0,last=performance.now();
+ async function tryPatch(p){
+  const sound=synth(p,hz,length);
+  const loss=distance(features(sound,hz),target);
+  if(loss<score){best=p;score=loss}
+  steps++;
+  if(performance.now()-last>45){
+   await wait(0);progress(steps);last=performance.now();
+  }
+ }
+ await tryPatch(best);initial=score;
+ const start={...best,25:clamp(Math.sqrt(target.levels.indexOf(1)*length/40/rate/1.5)),
+  23:target.levels[27]};
+ // Explore wave/cutoff pairs together before refining correlated controls.
+ for(const wave of [48,49,50]){
+  for(const width of wave===50?[.1,.2,.3,.4,.5]:[.5]){
+   for(const cutoff of [.23,.36,.49,.62,.75,.88,1]){
+    await tryPatch({...start,48:0,[wave]:1,10:width,15:cutoff});
+   }
+  }
+ }
+ // Give simpler patches a chance before introducing modulation and beating.
+ for(const delta of [.09,.035,.012]){
+  for(const cc of [25,23,24,22,10,15,16]){
+   if(cc===10&&!best[50])continue;
+   const center=best[cc];
+   for(const k of [-2,-1,1,2])await tryPatch({...best,[cc]:clamp(center+k*delta)});
+  }
+ }
+ for(const delta of [.16,.07,.025,.01]){
+  for(const cc of [25,23,24,22,15,16,10,9,17,21,20,19,18,12,14,13,37,30,28,29,26,27]){
+   if((cc===10&&!best[50])||(cc===13&&!best[53])||([18,19,20,21].includes(cc)&&best[17]===.5)||
+    (cc===14&&!best[12])||([26,27].includes(cc)&&!best[55]&&!best[56]))continue;
+   const center=best[cc];
+   for(const offset of [-2,-1,1,2]){
+    const v=center+offset*delta;
+    if(v>=0&&v<=1)await tryPatch({...best,[cc]:v});
+   }
+  }
+  if(delta>=.07){
+   const prior=best;
+   for(const wave of [51,52,53]){
+    for(const freq of [.25,.5,.75]){
+     for(const fine of freq===.5?[.45,.5,.55]:[.5])
+      await tryPatch({...prior,51:0,52:0,53:0,[wave]:1,11:freq,12:.35,14:fine});
+    }
+   }
+   for(const cc of [48,49,50,54,65])await tryPatch({...best,[cc]:1-best[cc]});
+   for(const freq of [.625,.75,.875])await tryPatch({...best,54:1,8:freq});
+   for(const cc of [74,75,76]){
+    for(let shape=0;shape<6;shape++)await tryPatch({...best,[cc]:1,57:shape,29:.08});
+   }
+   for(const cc of [55,56])await tryPatch({...best,[cc]:1,27:.06,51:1});
+  }
+ }
+ progress(steps);
+ return {data:best,hz,clarity,target,initial,score,steps,length};
+}
+function diagnosis(fit,stereo){
+ const notes=['単音を想定した近似です。残響・コーラス・ディレイは再現できません。'];
+ if(stereo>.12||fit.target.levels[39]>.55)notes.push('左右の広がりや音の尾が残っています。エフェクトや長い余韻の影響に注意してください。');
+ if(fit.clarity<.8||fit.target.other>.13)notes.push('音程が揺れるか、倍音以外の音が強めです。ほかの楽器・FM・ウェーブテーブルなどが混ざっている可能性があります。');
+ if(fit.score>fit.initial*.55)notes.push('近い音が見つかりにくい区間です。伴奏が少なく、音の高さが一定の部分を試してください。');
+ return notes.join('\n');
+}
+
+let audio,buffer,playing,fit,viewStart=0,viewEnd=0,anchor=null;
+async function audioReady(){
+ audio??=new AudioContext();
+ if(audio.state==='suspended')await audio.resume();
+}
+function waveTime(e){
+ const rect=$('wave').getBoundingClientRect();
+ return viewStart+clamp((e.clientX-rect.left)/rect.width)*(viewEnd-viewStart);
+}
+function drawWave(redraw=true){
+ const c=$('wave'),g=c.getContext('2d'),w=c.width,h=c.height;
+ const span=viewEnd-viewStart;
+ if(redraw){
+  const data=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):data;
+  g.fillStyle='#101113';g.fillRect(0,0,w,h);
+  g.fillStyle='#6fe3d6';
+  const stride=span*buffer.sampleRate/w;
+  for(let i=0;i<w;i++){
+   let peak=0;
+   const start=Math.floor(viewStart*buffer.sampleRate+i*stride);
+   for(let j=0;j<stride&&start+j<data.length;j+=Math.max(1,Math.floor(stride/120)))
+    peak=Math.max(peak,Math.abs(data[start+j]),Math.abs(right[start+j]));
+   g.fillRect(i,(1-peak)*h/2,1,Math.max(1,peak*h));
+  }
+  drawWave.background=g.getImageData(0,0,w,h);
+ }else g.putImageData(drawWave.background,0,0);
+ const x=(Number($('from').value)-viewStart)/span*w;
+ const width=(Number($('to').value)-Number($('from').value))/span*w;
+ g.fillStyle='#ffad6650';g.fillRect(x,0,width,h);
+ g.strokeStyle='#ffad66';g.lineWidth=3;g.strokeRect(x,0,Math.max(2,width),h);
+}
+function clearFit(){
+ fit=null;$('result').textContent='';$('applyMatch').disabled=$('preview').disabled=$('finish').hidden=true;
+}
+function changeClip(a,b){
+ clearFit();
+ $('from').value=Math.min(a,b).toFixed(2);
+ $('to').value=(Math.floor(Math.max(a,b)*100)/100).toFixed(2);
+ drawWave(false);
+}
+$('wave').onpointerdown=e=>{
+ if(e.button!==0)return;
+ $('wave').setPointerCapture(e.pointerId);anchor=waveTime(e);
+};
+$('wave').onpointermove=e=>{if(anchor!==null)changeClip(anchor,waveTime(e))};
+$('wave').onlostpointercapture=()=>{anchor=null};
+for(const id of ['from','to'])$(id).oninput=()=>{clearFit();drawWave(false)};
+function interval(limit=true){
+ const a=$('from').valueAsNumber,b=$('to').valueAsNumber;
+ if(!(a>=0&&b<=buffer.duration&&b-a>=.19999)||limit&&b-a>2.00001)throw Error('ファイル内の0.2〜2秒を選択してください。長い区間は拡大して選び直せます。');
+ return [a,b];
+}
+action('zoom',()=>{[viewStart,viewEnd]=interval(false);drawWave()});
+action('whole',()=>{viewStart=0;viewEnd=buffer.duration;drawWave()});
+$('audioFile').onchange=async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ clearFit();$('clip').hidden=true;buffer=null;
+ try{
+  await audioReady();playing?.stop();
+  await runJob('音源を読み込んでいます',false,async()=>{
+   const decoded=await audio.decodeAudioData(await file.arrayBuffer());
+   checkJob();
+   if(decoded.duration<.2)throw Error('0.2秒以上の音源を選択してください。');
+   buffer=decoded;viewStart=0;viewEnd=buffer.duration;$('clip').hidden=false;
+   drawWave();changeClip(0,Math.min(1.5,viewEnd));notice(file.name+'　'+viewEnd.toFixed(2)+' 秒');
+  });
+ }catch(err){e.target.value='';notice('音源読込：'+err.message,true)}
+};
+async function play(data,offset,duration,volume){
+ await audioReady();playing?.stop();
+ const src=audio.createBufferSource(),gain=audio.createGain();
+ src.buffer=data;gain.gain.value=volume;
+ src.connect(gain).connect(audio.destination);src.start(0,offset,duration);playing=src;
+}
+action('listen',()=>{
+ const [a,b]=interval();
+ return play(buffer,a,b-a,.55);
+});
+action('preview',()=>{
+ const samples=synth(fit.data,fit.hz,fit.length);
+ const data=audio.createBuffer(1,samples.length,rate);
+ data.copyToChannel(samples,0);
+ const peak=samples.reduce((max,v)=>Math.max(max,Math.abs(v)),0);
+ return play(data,0,data.duration,.4/Math.max(.01,peak));
+});
+async function resample(data,start,length,channel=0){
+ const ctx=new OfflineAudioContext(1,length,rate);
+ const src=ctx.createBufferSource(),split=ctx.createChannelSplitter(data.numberOfChannels);
+ src.buffer=data;src.connect(split);split.connect(ctx.destination,channel);
+ src.start(0,start);
+ return (await ctx.startRendering()).getChannelData(0);
+}
+function applyMatch(){
+ applyValues(fit.data,true);
+ panelName='Match '+Math.round(fit.hz)+'Hz';
+ $('alias').value=panelName;
+ status(panelName+' をパネルに反映しました。元の音色：'+list[index].name);
+}
+action('applyMatch',applyMatch);
+action('analyze',()=>runJob('候補を合成して比較中',false,async()=>{
+ const [a,b]=interval(),length=Math.round((b-a)*rate);
+ let samples=await resample(buffer,a,length),stereo=0;
+ if(buffer.numberOfChannels>1){
+  const right=await resample(buffer,a,length,1);
+  let leftPower=0,rightPower=0,diff=0;
+  for(let i=0;i<length;i++){
+   leftPower+=samples[i]**2;rightPower+=right[i]**2;diff+=(samples[i]-right[i])**2;
+  }
+  stereo=diff/(leftPower+rightPower||1);
+  if(rightPower>leftPower)samples=right;
+ }
+ checkJob();
+ const result=await estimate(samples,n=>{
+  checkJob();$('jobText').textContent=`${n} 候補を比較しました。`;
+ });
+ checkJob();fit=result;
+ $('result').textContent=`推定 ${Math.round(fit.hz)} Hz · ${fit.steps} 候補\n`+diagnosis(fit,stereo);
+ $('applyMatch').disabled=$('preview').disabled=$('finish').hidden=false;
+ applyMatch();
+}));
+function recordingInput(deviceId){
+ if(!navigator.mediaDevices?.getUserMedia)throw Error('音声入力を使える HTTPS または localhost で開いてください。');
+ return navigator.mediaDevices.getUserMedia({audio:{
+  deviceId:deviceId?{exact:deviceId}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false
+ }});
+}
+action('inputs',async()=>{
+ const stream=await recordingInput();
+ try{
+  const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+  $('mic').replaceChildren(...devices.map((d,i)=>new Option(d.label||`入力 ${i+1}`,d.deviceId)));
+ }finally{stream.getTracks().forEach(t=>t.stop())}
+});
+action('measure',()=>runJob('実機の音を測定',true,async()=>{
+ if(!fit||!tx||!$('mic').value)throw Error('解析後、CC送信をオンにして音声入力を選んでください。');
+ if(!window.MediaRecorder)throw Error('このブラウザでは録音できません。');
+ await audioReady();playing?.stop();
+ const stream=await recordingInput($('mic').value);
+ const port=output,note=Math.round(69+12*Math.log2(fit.hz/440)),chunks=[];
+ let recorder,sounding=false;
+ try{
+  checkJob();
+  recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>chunks.push(e.data);
+  applyValues(live,true);
+  await wait(180);checkJob();
+  $('jobText').textContent=`MIDI ノート ${note} を録音中…`;
+  recorder.start();
+  port.send([0x90|channel,note,84]);sounding=true;
+  await wait(1000*fit.length*gateRatio/rate);
+  port.send([0x80|channel,note,0]);sounding=false;
+  checkJob();await wait(1000*fit.length*(1-gateRatio)/rate+100);
+  await new Promise((resolve,reject)=>{
+   recorder.onstop=resolve;recorder.onerror=e=>reject(e.error);recorder.stop();
+  });
+  checkJob();
+  const take=await audio.decodeAudioData(await new Blob(chunks).arrayBuffer());
+  let measured;
+  for(let ch=0;ch<take.numberOfChannels;ch++){
+   const data=await resample(take,0,fit.length,ch);
+   const power=data.reduce((s,v)=>s+v*v,0);
+   if(!measured||power>measured.power)measured={data,power};
+  }
+  const {hz,clarity}=pitchOf(measured.data);
+  if(clarity<.5||Math.abs(Math.log2(hz/fit.hz))>.12)throw Error('入力の音程が一致しません。配線・入力・音域を確認してください。補正はしていません。');
+  const response=features(measured.data,hz);
+  const change=Math.max(-.12,Math.min(.12,Math.log2(fit.target.brightness/response.brightness)/7.2));
+  checkJob();
+  applyValues({...live,15:clamp(live[15]+change)});
+  $('result').textContent+=`\n明るさの重心：原音 ${Math.round(fit.target.brightness)} Hz ／ 実機 ${Math.round(response.brightness)} Hz。CUTOFF を補正しました。`;
+ }finally{
+  stream.getTracks().forEach(t=>t.stop());
+  if(sounding)port.send([0x80|channel,note,0]);
+ }
+}));
 demo();
+// Local AI link: only with ?ai on this computer (tools/synth-bridge/link.js). Changes show on screen;
+// CCs go to the instrument's edit sound only through push(), for an explicit, matching send target.
+const AI_NAMES={8:'oscAFreq',9:'oscALevel',10:'oscAPw',54:'oscASync',48:'oscASaw',49:'oscATri',50:'oscAPulse',
+ 11:'oscBFreq',12:'oscBLevel',13:'oscBPw',14:'oscBFine',51:'oscBSaw',52:'oscBTri',53:'oscBPulse',37:'noise',30:'glide',
+ 15:'cutoff',16:'resonance',17:'filterEnvAmount',60:'keyTrack',21:'filterAttack',20:'filterDecay',19:'filterSustain',18:'filterRelease',
+ 25:'ampAttack',24:'ampDecay',23:'ampSustain',22:'ampRelease',26:'polyFilEnv',27:'polyOscB',55:'polyFreqA',56:'polyFilter',65:'unison',
+ 28:'lfoFreq',57:'lfoShape',29:'lfoAmount',74:'lfoFreqAB',76:'lfoPwAB',75:'lfoFilter'};
+// Starting point for "new": one sawtooth, filter open, plain envelopes, no modulation (this editor's own choice).
+const AI_INIT={oscAFreq:5,oscALevel:6,oscAPw:5,oscASync:'OFF',oscASaw:'ON',oscATri:'OFF',oscAPulse:'OFF',
+ oscBFreq:5,oscBLevel:0,oscBPw:5,oscBFine:0,oscBSaw:'OFF',oscBTri:'OFF',oscBPulse:'OFF',noise:0,glide:0,
+ cutoff:10,resonance:0,filterEnvAmount:0,keyTrack:'OFF',filterAttack:0,filterDecay:5,filterSustain:10,filterRelease:0,
+ ampAttack:0,ampDecay:5,ampSustain:10,ampRelease:1,polyFilEnv:0,polyOscB:0,polyFreqA:'OFF',polyFilter:'OFF',unison:'OFF',
+ lfoFreq:5,lfoShape:'TRI',lfoAmount:0,lfoFreqAB:'OFF',lfoPwAB:'OFF',lfoFilter:'OFF'};
+if(new URLSearchParams(location.search).has('ai')&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
+ const BY=new Map(Object.entries(AI_NAMES).map(([cc,n])=>[n,Number(cc)]));
+ if(BY.size!==params.size||[...params.keys()].some(cc=>!AI_NAMES[cc])||Object.keys(AI_INIT).length!==params.size)throw Error('AI table');
+ const toPanel=(cc,v)=>Math.round((BIPOLAR.has(cc)?v*10-5:v*10)*10)/10;
+ const fromPanel=(cc,n)=>Math.round((BIPOLAR.has(cc)?(n+5)/10:n/10)*127)/127;
+ const put=(to,n,v)=>{const cc=BY.get(n),o=params.get(cc).options;to[cc]=o?o.indexOf(v):fromPanel(cc,v)};
+ const busy=()=>!!(pending||job||progTarget!==null);
+ const idle=()=>{if(busy())throw Error('読込・処理中です。終わってから送ってください。')};
+ const alive=m=>[...m.values()].filter(p=>p.state==='connected');
+ const show=s=>{
+  endDrag();
+  for(const cc of params.keys()){live[cc]=s.values[cc];draw(cc)}
+  panelName=s.name;$('alias').value=panelName;
+  inspect();
+ };
+ window.synthAdapter={
+  model:'PRO-800',
+  notes:['数値はパネルの目盛り（0〜10。FINE・ENVELOPE AMOUNT・POLY FIL ENV は −5〜+5）で 0.1 刻み',
+   '送信は CC（7bit）で本体の編集中の音だけ。保存はしません',
+   'PRO-800 は編集中の音を読み出せないため、送った値は照合できません'],
+  params:()=>[...params].map(([cc,p])=>({name:AI_NAMES[cc],group:p.group,label:p.label,tip:p.tip,
+   ...(p.options?{kind:'enum',options:[...p.options]}:{kind:'number',min:BIPOLAR.has(cc)?-5:0,max:BIPOLAR.has(cc)?5:10,step:.1,...(BIPOLAR.has(cc)&&{center:0})})})),
+  read:(s=window.synthAdapter.snapshot())=>Object.fromEntries([...params].map(([cc,p])=>[AI_NAMES[cc],p.options?p.options[s.values[cc]]:toPanel(cc,s.values[cc])])),
+  display:n=>formatted(BY.get(n),live[BY.get(n)]),
+  name:(s={name:panelName})=>s.name,
+  snapshot:()=>({values:{...live},name:panelName}),
+  baseline:()=>({values:{...base},name:list[index]?.name??''}),
+  same:(a,b)=>a.name===b.name&&[...params.keys()].every(cc=>a.values[cc]===b.values[cc]),
+  compose(mode,values,name){
+   if(name!==undefined&&!/^[\x20-\x7e]{0,16}$/.test(name))throw Error('name は半角16文字までです');
+   const next=mode==='new'?{}:{...live};
+   if(mode==='new')for(const [n,v] of Object.entries(AI_INIT))put(next,n,v);
+   for(const [n,v] of Object.entries(values))put(next,n,v);
+   return {values:next,name:name??panelName};
+  },
+  show(s){idle();show(s)},
+  connection:()=>({connected:!!(input&&output),out:output?.name??null,in:input?.name??null,ch:output?channel+1:null,live:tx,ready,busy:busy(),session:midiSession}),
+  async push(s){
+   idle();
+   if(!ready||!output)throw Error('本体と接続していません');
+   let n=0;
+   try{for(const cc of params.keys()){sendCC(cc,s.values[cc]);n++}}
+   catch(err){throw Object.assign(Error('CC 送信に失敗：'+err.message),{written:n>0})}
+   status('CC で AI の音を本体の編集中の音へ送りました（保存なし・照合なし）。');
+   return {method:'CC（編集中の音・保存なし）',params:params.size,verified:null};
+  },
+  mark:()=>devMark,
+  async release(){idle();stopMidi();return {reload:midiSession}},
+  async take({port,in:inName,ch}){
+   idle();
+   if(!navigator.requestMIDIAccess)throw Error('このブラウザは Web MIDI に対応していません');
+   access=await navigator.requestMIDIAccess({sysex:true});midiSession=true;
+   access.onstatechange=onPortState;
+   const outs=alive(access.outputs).filter(p=>p.name===port);
+   if(outs.length!==1)throw Error(`出力「${port}」が見つかりません（${alive(access.outputs).map(p=>p.name).join(' / ')||'なし'}）`);
+   const ins=alive(access.inputs).filter(p=>inName?p.name===inName:/pro[\s_-]*800/i.test(p.name));
+   if(ins.length!==1)throw Error(inName?`入力「${inName}」が見つかりません`:'入力を --in で指定してください');
+   const [i,o]=[ins[0],outs[0]];
+   await Promise.all([i.open(),o.open()]);
+   stopMidi(i,o);input=i;output=o;channel=ch-1;$('channel').value=String(channel);input.onmidimessage=receive;
+   let timeout;
+   try{
+    // The selected program number answers whether the instrument is really there; the screen is not replaced.
+    const slot=await new Promise((resolve,reject)=>{
+     aiWait={resolve,reject};
+     timeout=setTimeout(()=>reject(Error('PRO-800 が応答しません（Live などがポートを使っていないか、ch を確認）')),3500);
+     output.send([...header,0x77,510&127,510>>7,0xf7]);
+    });
+    ready=true;syncUI();
+    status(`⇄ ${o.name} · CH ${ch}（画面はそのまま・送信は AI の指定時だけ）`);
+    return {out:o.name,in:i.name,ch,program:slot<400?address(slot):null};
+   }catch(err){stopMidi();throw err}
+   finally{clearTimeout(timeout);aiWait=null}
+  },
+  save:()=>({item:{...list[index],raw:list[index].raw?Array.from(list[index].raw):null,data:{...base}},values:{...live},name:panelName,source}),
+  restore(s){
+   load(s.source,[{...s.item,raw:s.item.raw?Uint8Array.from(s.item.raw):undefined}]);
+   show({values:s.values,name:s.name});
+  },
+  pack:s=>s,unpack:s=>s,
+  note:(msg,error=false)=>status(msg,error)
+ };
+ const s=document.createElement('script');
+ s.src='/ai/link.js';
+ document.head.append(s);
+}
 </script>
 </html>
