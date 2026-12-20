@@ -159,6 +159,13 @@ main {
   filter: drop-shadow(0 0 6px #ff6383);
 }
 
+.meat {
+  position: absolute;
+  width: 7.2%;
+  left: 40.4%;
+  top: 65.1%;
+}
+
 nav {
   width: max-content;
   margin: 0 auto;
@@ -184,6 +191,7 @@ small { color: #b0c2e6; font-size: .77em; font-weight: 500 }
 #synth { --accent: #80e4f7; --left: 55%; --top: 56%; --area: polygon(47% 59%, 55% 53%, 66% 57%, 59% 71.5%, 49% 69%) }
 #xd { --accent: #9ff0c4; --left: 69%; --top: 60%; --area: polygon(66% 57%, 77% 61%, 77% 68%, 69% 74%, 59% 71.5%) }
 #learning { --accent: #cda1ff; --left: 80%; --top: 37%; --area: polygon(68.5% 43%, 85% 36%, 90% 46%, 82% 51%, 84% 61%, 74% 58%, 72.5% 48%) }
+#meat { --accent: #ff8f73; --left: 43.8%; --top: 64.8%; --area: polygon(41% 65%, 46.5% 64.5%, 47.6% 66.5%, 47% 70%, 42% 71.5%, 39.8% 70.5%) }
 
 .spot { pointer-events: none }
 .spot::before {
@@ -242,8 +250,21 @@ nav:has(a:hover) a:not(:hover) .spot::after { opacity: 0 }
   .spot::after { transition: none }
 }
 
+@media (min-width: 78.0625rem) and (max-width: 115rem) and (min-height: 32.0625rem) {
+  :root { --menu: 10rem }
+  nav {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    row-gap: 0;
+  }
+  nav::after { content: ""; flex-basis: 100%; order: 1 }
+  nav a:nth-child(n+5) { order: 2 }
+}
+
 @media (max-width: 78rem) {
-  :root { --header: 4.6rem; --menu: 10rem; --scene: min(94vw, 58rem, max(20rem, 100svh - var(--header) - var(--menu))) }
+  :root { --header: 4.6rem; --menu: 13rem; --scene: min(94vw, 58rem, max(20rem, 100svh - var(--header) - var(--menu))) }
   nav {
     display: grid;
     grid-template-columns: repeat(3, auto);
@@ -255,12 +276,12 @@ nav:has(a:hover) a:not(:hover) .spot::after { opacity: 0 }
 }
 
 @media (max-width: 46rem) {
-  :root { --menu: 12.5rem }
+  :root { --menu: 15.5rem }
   nav { grid-template-columns: auto auto }
 }
 
 @media (max-width: 34rem) {
-  :root { --header: 4.3rem; --menu: 20.5rem; --scene: 100vw }
+  :root { --header: 4.3rem; --menu: 23.5rem; --scene: 100vw }
   .github { font-size: .875rem }
   nav {
     grid-template-columns: 1fr;
@@ -285,7 +306,7 @@ nav:has(a:hover) a:not(:hover) .spot::after { opacity: 0 }
 }
 
 @media (max-width: 34rem) and (max-height: 52rem) {
-  :root { --header: 3.5rem; --menu: 17.75rem; --scene: min(100vw, max(14rem, 100svh - var(--header) - var(--menu))) }
+  :root { --header: 3.5rem; --menu: 20.5rem; --scene: min(100vw, max(14rem, 100svh - var(--header) - var(--menu))) }
   nav { padding-block: 0 .75rem }
   nav a { font-size: .875rem; min-height: 44px }
 }
