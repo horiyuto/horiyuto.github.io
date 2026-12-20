@@ -1,9 +1,9 @@
 import {
-  facilities, roles, newGame, staffName, team, demand, peak, planned, shortfall, offers, accept, cancel,
+  facilities, roles, clients, newGame, staffName, team, demand, peak, planned, shortfall, offers, accept, cancel,
   blocker, invest, hire, train, test, ledger, closeMonth, nextMonth, monthly, setupFee, calendar, level,
-  RETAIL, WHOLESALE_PRICE, CROSS_CONNECT, LIFE, TRAINING, TEST_COST, BASIC_PRICE, GOAL,
+  RETAIL, WHOLESALE_PRICE, CROSS_CONNECT, LIFE, TRAINING, TEST_COST, BASIC_PRICE, GOAL, OUTAGE_HOURS,
 } from './engine.js';
-import { sources, glossary, memos, outageText, facilityNotes, roleNotes, kindNotes, gaps } from './facts.js';
+import { sources, glossary, memos, facilityNotes, roleNotes, kindNotes, gaps } from './facts.js';
 import { icon, drawRoom } from './pixels.js';
 import { play, setAudio } from './sound.js';
 
@@ -45,17 +45,32 @@ const signed = n => {
 };
 const pct = n => `${Math.round(n * 100)}%`;
 const years = m => m % 12 ? `${m}か月` : `${m / 12}年`;
-const term = (k, text = glossary[k][0]) => `<button type="button" class="term" data-term="${k}">${text}</button>`;
 const stamp = name => `<span class="stamp ${typeof name === 'number' ? 'operator' : name}">${icon(name)}</span>`;
 const title = (heading, note) => `<div class="section-title"><h2>${heading}</h2><span>${note}</span></div>`;
 const line = (name, amount, style = '') => `<div class="pair ${style}"><span>${name}</span><span>${amount}</span></div>`;
 
+// Sources are listed only in the 業界ノート, never on the play screens.
 function cite(keys) {
   return `<small class="cite">出典：${keys.map(k => {
     const [org, name, year, url] = sources[k];
     return `<a href="${url}" target="_blank" rel="noopener">${org}「${name}」（${year}）</a>`;
   }).join('、')}</small>`;
 }
+
+// Short, game-only explanations shown when a status chip is tapped.
+const tips = {
+  pue: ['PUE', () => `施設全体の電力 ÷ サーバーの電力。1.0に近いほど電気代のむだが少なくなります。ラックが空いているほど悪くなります。<br>下げるには：お客様を増やす・コールドアイル封じ込め・外気冷房（秋冬）・設備エンジニアのLvアップ。★ボーナスは${GOAL.pue}以下。`],
+  tier: ['Tier（冗長性）', () => 'お客様ごとに必要な冗長性がちがいます。足りないと利用開始できません。<br>Tier II相当：「予備の電源・空調」。<br>Tier III相当：さらに「配電の2経路化」。'],
+  mrr: ['MRR', () => '毎月くり返し入る売上（月額料金とクロスコネクト）。初期費用は含みません。'],
+  utilization: ['稼働率', () => `設置したラックのうち、お客様が使っている割合。ラック区画を増やしすぎると下がります。★ボーナスは${pct(GOAL.utilization)}以上。`],
+  ebitda: ['EBITDA', () => '減価償却を引く前のもうけ。ここから減価償却を引いたものが営業利益です。'],
+};
+const jobs = {
+  chief: ['法令で選任', '停電に備える発電機の総合試験を担当します。1人だけ選任します。'],
+  engineer: ['保守 300kW分〜', '電気・空調の保守。1人でIT電力300kW分を担当し、Lvが上がると400kW・500kW分に広がります。PUEも少し下がります。'],
+  monitor: ['監視 200架分〜', '5人1チームで24時間監視。1チームでラック200架分を担当し、Lvが上がると250架・300架分に広がります。'],
+  sales: ['引き合いが増える', '営業のLv合計が上がると、届く引き合いの種類が増えます（大きめの案件 → 大口）。'],
+};
 
 function save() {
   let saved = true;
@@ -146,7 +161,7 @@ function orders() {
   const list = offers(state);
   return `${news}${title('引き合い', '月1件まで受注')}
     <div class="cards">${list.map(c => card(c, true)).join('') || '<p class="hint">今月の引き合いはありません。</p>'}</div>
-    ${team(state).slots < 3 ? `<p class="tip">${icon('staff')}営業のLv合計が上がると、大口（${term('wholesale', 'ホールセール')}）の引き合いが届きます。</p>` : ''}`;
+    ${team(state).slots < 3 ? `<p class="tip">${icon('staff')}営業のLv合計が上がると、大口の引き合いが届きます。</p>` : ''}`;
 }
 
 function equipment() {
@@ -186,7 +201,7 @@ function people() {
     const lv = level(s.xp);
     const chief = s.role === 'chief';
     return `<div class="row job">${stamp(faces[s.role])}
-      <p><button type="button" class="term" data-role="${s.role}">${staffName(state, i)}</button>
+      <p><b>${staffName(state, i)}</b>
         <small>${roles[s.role].title}${chief ? '' : ` Lv.${lv}`}</small><br>
         <small>月${money(roles[s.role].pay, 1)}・${chief ? '法令で選任' : s.xp < 6 ? `経験 ${s.xp % 3}/3` : '最高Lv'}</small></p>
       ${!chief && s.xp < 6 ? `<button data-train="${i}">研修 ${TRAINING}万</button>` : ''}</div>`;
@@ -194,7 +209,7 @@ function people() {
   const hires = Object.entries(roles).filter(([role, r]) => state.staff.filter(s => s.role === role).length < r.max)
     .map(([role, r]) => `<button class="row" data-hire="${role}">${stamp(faces[role])}
       <span class="info"><span class="pair"><strong>採用：${r.title}</strong><span class="price cost">月${money(r.pay, 1)}</span></span>
-      <span class="detail">${roleNotes[role][0].split('。')[0]}</span></span></button>`).join('');
+      <span class="detail">${jobs[role][0]}</span></span></button>`).join('');
   return `${title('人材', '育つと担当できる範囲が広がる')}
     <div class="coverage">
       <span class="${t.engineer < plan.power ? 'negative' : ''}">保守 ${t.engineer}/${plan.power}kW</span>
@@ -209,7 +224,7 @@ function manage() {
   const kpis = [
     ['MRR', money(book.mrr), 'mrr'], ['稼働率', pct(book.utilization), 'utilization'],
     ['PUE', book.pue ? book.pue.toFixed(2) : '—', 'pue'], ['EBITDA', money(book.ebitda), 'ebitda'],
-  ].map(([name, value, k]) => `<button class="kpi" data-term="${k}"><small>${name}</small><b>${value}</b></button>`).join('');
+  ].map(([name, value, k]) => `<button class="kpi" data-tip="${k}"><small>${name}</small><b>${value}</b></button>`).join('');
   const live = state.contracts.filter(c => c.active);
   const waiting = state.contracts.filter(c => !c.active);
   const others = c => state.contracts.filter(x => x.active || x === c);
@@ -256,9 +271,9 @@ function render() {
   $('cash').innerHTML = `<b>${money(state.cash).replace(/(億円|万円)$/, '')}</b>${money(state.cash).match(/(億円|万円)$/)[0]}`;
   $('gauges').innerHTML = gauges();
   $('target').innerHTML = `<button class="pill goal" data-help>${icon('cup')}3月に黒字</button>
-    <button class="pill" data-term="pue">PUE <b>${book.pue ? book.pue.toFixed(2) : '—'}</b></button>
-    <button class="pill" data-term="tier">Tier ${roman[state.tier]}相当</button>
-    <button class="pill ${state.tested ? '' : 'todo'}" data-term="test">試験 ${state.tested ? '済' : '未'}</button>`;
+    <button class="pill" data-tip="pue">PUE <b>${book.pue ? book.pue.toFixed(2) : '—'}</b></button>
+    <button class="pill" data-tip="tier">Tier ${roman[state.tier]}相当</button>
+    <button class="pill ${state.tested ? '' : 'todo'}" data-tip="test">試験 ${state.tested ? '済' : '未'}</button>`;
   const badges = [false, ['racks', 'power', 'air', 'liquid', 'grid', 'tier'].some(k => need[k]),
     need.engineer > 0 || need.monitor > 0, blocked];
   for (const [index, button] of [...$('tabs').children].entries()) {
@@ -300,28 +315,24 @@ function info(heading, content) {
   popup.scrollTop = 0;
 }
 
-function showTerm(k) {
-  const [name, text, refs] = glossary[k];
-  info(name, `<p>${text}</p>${cite(refs)}`);
-}
-
-function showRole(role) {
-  const [text, pay, refs] = roleNotes[role];
-  info(roles[role].title, `<p>${text}</p>${line('給与', `月${money(roles[role].pay, 1)}`)}<small class="calc">${pay}。年収÷12で計算</small>
-    ${role === 'chief' ? `<p>${term('chief')}・${term('test')}</p>` : role === 'monitor' ? `<p>${term('shift')}</p>` : ''}${cite(refs)}`);
+function showTip(k) {
+  if (k === 'test') return testDialog();
+  const [name, text] = tips[k];
+  info(name, `<p>${text()}</p>`);
 }
 
 function showGauge(i) {
   const live = demand(state.contracts.filter(c => c.active));
   const all = demand(state.contracts);
+  const more = k => `<p class="calc">増やすには：設備「${facilities[k].name}」（${effects[k]}・工期${facilities[k].lead}か月）</p>`;
   const items = [
-    ['ラック', `使用中 ${live.racks}架 / 設置 ${state.racks}架（稼働率 ${pct(live.racks / state.racks)}）。契約済みで利用開始前のお客様も含めると ${all.racks}架です。`, ['colocation', 'utilization']],
-    ['IT電力', `お客様の機器が使う電力 ${live.power}kW / 電源設備（UPS・発電機）${state.power}kW。契約済みをすべて含めると ${all.power}kW です。`, ['itload', 'kva', 'ups']],
-    ['冷却', `空冷 ${live.air}/${state.air}kW・液冷 ${live.liquid}/${state.liquid}kW。サーバーが使った電力はほぼすべて熱になります。1架40kWのGPUラックは液冷が必要です（ゲームでは空冷は1架20kWまで）。`, ['aisle', 'liquid', 'ashrae']],
-    ['受電', `夏のピーク ${peak(state, live.power)}kW / 契約電力 ${state.grid}kW。冷却などの電力も含めた施設全体の値です。基本料金は契約電力1kWにつき月${BASIC_PRICE * 10000}円。`, ['grid', 'pue', 'freecooling']],
+    ['ラック', `使用中 ${live.racks}架 / 設置 ${state.racks}架（稼働率 ${pct(live.racks / state.racks)}）。契約済みで利用開始前のお客様も含めると ${all.racks}架です。`, more('hall')],
+    ['IT電力', `お客様の機器が使う電力 ${live.power}kW / 電源設備 ${state.power}kW。契約済みをすべて含めると ${all.power}kW です。`, more('power')],
+    ['冷却', `空冷 ${live.air}/${state.air}kW・液冷 ${live.liquid}/${state.liquid}kW。サーバーの電力と同じ量の冷却が必要です。「液冷」の印があるGPUのお客様には液冷設備を用意します。`, more('air') + more('liquid')],
+    ['受電', `夏のピーク ${peak(state, live.power)}kW / 契約電力 ${state.grid}kW。冷却なども含めた施設全体の値です。基本料金は契約電力1kWにつき月${(BASIC_PRICE * 10000).toLocaleString('ja-JP')}円。`, more('grid')],
   ];
-  const [name, text, refs] = items[i];
-  info(name, `<p>${text}</p><div class="terms">${refs.map(k => term(k)).join('')}</div>`);
+  const [name, text, fix] = items[i];
+  info(name, `<p>${text}</p>${fix}`);
 }
 
 function changed(text, cue) {
@@ -337,21 +348,20 @@ function offer(id) {
   if (!c) return;
   const start = state.month + c.lead;
   const list = needList(shortfall(state, [...state.contracts, { ...c, start }], planned(state)), c.lead);
-  const [note, refs] = kindNotes[c.id];
   const basis = c.wholesale
-    ? `${c.kw}kW × ${money(WHOLESALE_PRICE, 2)}/kW（東京平均280ドル×157.89円）`
-    : `${c.racks}架 × ${money(RETAIL.base + RETAIL.perKva * c.kva, 1)}（基本${RETAIL.base}万＋1kVAあたり${RETAIL.perKva}万）`;
-  dialog('受注の確認', `${card(c)}<p>${note}</p>${cite(refs)}
+    ? `${c.kw}kW × ${money(WHOLESALE_PRICE, 2)}/kW`
+    : `${c.racks}架 × ${money(RETAIL.base + RETAIL.perKva * c.kva, 1)}（${c.kva}kVAのラック）`;
+  dialog('受注の確認', `${card(c)}
     <div class="lines">
-      ${line(c.wholesale ? term('wholesale', '月額（大口）') : term('colocation', '月額（ラック貸し）'), money(monthly(c)))}
+      ${line(c.wholesale ? '月額（大口）' : '月額（ラック貸し）', money(monthly(c)))}
       <small class="calc">${basis}</small>
       ${line('電気代', c.wholesale ? '使った分を実費で精算' : '月額に込み')}
       ${line('初期費用', setupFee(c) ? money(setupFee(c)) : 'なし')}
-      ${line(term('crossconnect'), `${c.xc}本 × ${money(CROSS_CONNECT, 1)}/月`)}
+      ${line('クロスコネクト', `${c.xc}本 × ${money(CROSS_CONNECT, 1)}/月`)}
       ${line('契約期間', years(c.term))}
-      ${line(term('prelease', '利用開始'), `${calendar(start)}月${c.lead ? `（${c.lead}か月後）` : '（今月）'}`)}
-      ${line(term('tier', '必要な冗長性'), `Tier ${roman[c.tier]}相当${c.liquid ? '・液冷' : ''}`)}
-    </div>${checklist(list, c.lead)}${cite(c.wholesale ? ['cbre', 'boj'] : ['atlink', 'hotnet'])}`,
+      ${line('利用開始', `${calendar(start)}月${c.lead ? `（${c.lead}か月後）` : '（今月）'}`)}
+      ${line('必要な冗長性', `Tier ${roman[c.tier]}相当${c.liquid ? '・液冷' : ''}`)}
+    </div>${checklist(list, c.lead)}`,
   '受注する', () => {
     if (accept(state, id)) changed(`${c.name}と契約！`, 'accept');
     else modal.close();
@@ -361,16 +371,15 @@ function offer(id) {
 function purchase(k) {
   const f = facilities[k];
   const why = blocker(state, k);
-  const [basis, real, refs] = facilityNotes[k];
   dialog(f.name, `<div class="row">${stamp(f.icon)}<span class="info"><strong>${f.name}</strong>
       <span class="detail">${effects[k]}</span></span></div>
     <div class="lines">
-      ${line('価格', f.price ? money(f.price) : '0円')}<small class="calc">${basis}</small>
-      ${line(term('leadtime', '完成'), `${calendar(state.month + f.lead)}月（工期${f.lead}か月）`)}<small class="calc">${real}</small>
-      ${line(term('depreciation'), f.price ? `完成後 月${money(f.price / LIFE, 1)}（15年）` : 'なし')}
-      ${k === 'grid' ? line(term('grid', '基本料金'), `完成後 月+${money(500 * BASIC_PRICE, 1)}`) : ''}
+      ${line('価格', f.price ? money(f.price) : '0円')}
+      ${line('完成', `${calendar(state.month + f.lead)}月（工期${f.lead}か月）`)}
+      ${line('減価償却', f.price ? `完成後 月${money(f.price / LIFE, 1)}（15年）` : 'なし')}
+      ${k === 'grid' ? line('基本料金', `完成後 月+${money(500 * BASIC_PRICE, 1)}`) : ''}
       ${line('発注後の資金', signed(state.cash - f.price), 'sum')}
-    </div>${cite(refs)}${why ? `<p class="hint negative">${why}</p>` : ''}`,
+    </div>${why ? `<p class="hint negative">${why}</p>` : ''}`,
   why ? '戻る' : f.price ? `${money(f.price)}で発注` : '発注する', () => {
     if (why) return modal.close();
     if (invest(state, k)) changed(`${f.name}を発注！`, 'build');
@@ -378,11 +387,11 @@ function purchase(k) {
 }
 
 function testDialog() {
-  const [, text, refs] = glossary.test;
   const done = state.tested;
   const short = state.cash < TEST_COST;
-  dialog('発電機の総合試験', `<p>${text}</p>${cite(refs)}
-    <div class="lines">${line('費用', money(TEST_COST))}<small class="calc">費用はゲーム設定</small>
+  dialog('発電機の総合試験', `<p>停電を想定して、発電機の起動から電源の切り替えまでを通しで確かめます。済ませておくと、停電が起きてもお客様の機器は止まりません。</p>
+    <p class="calc">未実施のまま停電すると、発電機が起動せず約${OUTAGE_HOURS}時間止まり、お客様に返金（SLA返金）します。</p>
+    <div class="lines">${line('費用', money(TEST_COST))}
       ${line('状態', done ? '実施済み' : '未実施')}</div>`,
   done || short ? '戻る' : `${money(TEST_COST)}で実施`, () => {
     if (done || short) return modal.close();
@@ -392,10 +401,9 @@ function testDialog() {
 
 function hireDialog(role) {
   const r = roles[role];
-  const [text, pay, refs] = roleNotes[role];
   dialog(`${r.title}を採用`, `<div class="row">${stamp(faces[role])}<span class="info"><strong>${r.title}</strong>
       <span class="detail">給与 月${money(r.pay, 1)}</span></span></div>
-    <p>${text}</p><small class="calc">${pay}。採用費は省略（ゲーム設定）</small>${cite(refs)}`,
+    <p>${jobs[role][1]}</p>`,
   '採用する', () => {
     if (hire(state, role)) changed(`${r.title}が仲間入り！`, 'up');
     else modal.close();
@@ -407,7 +415,7 @@ function trainDialog(index) {
   const lv = level(s.xp);
   const short = state.cash < TRAINING;
   dialog(`${staffName(state, index)}の研修`, `<p>${roles[s.role].title} Lv.${lv} → Lv.${Math.min(3, lv + 1)}。担当できる範囲が広がります。</p>
-    <div class="lines">${line('費用', money(TRAINING))}<small class="calc">研修費と効果はゲーム設定。毎月の経験でも3か月ごとにLvアップ</small></div>`,
+    <div class="lines">${line('費用', money(TRAINING))}<small class="calc">毎月の経験でも3か月ごとにLvアップします</small></div>`,
   short ? '戻る' : `${TRAINING}万円で研修`, () => {
     if (short) return modal.close();
     if (train(state, index)) changed(`${staffName(state, index)}が Lv.${level(state.staff[index].xp)} に！`, 'up');
@@ -417,35 +425,38 @@ function trainDialog(index) {
 function report() {
   const r = state.report;
   const month = calendar(state.month);
-  const row = ([name, value, k], sign) => line(k ? term(k, name) : name, money(sign * value));
+  const row = ([name, value], sign) => line(name, money(sign * value));
   const sales = [
-    ['ラック料金', r.retail, 'colocation'], ['大口の賃料', r.wholesale, 'wholesale'],
-    ['電気代の精算（大口）', r.passThrough, 'wholesale'], ['クロスコネクト', r.connect, 'crossconnect'],
+    ['ラック料金', r.retail], ['大口の賃料', r.wholesale],
+    ['電気代の精算（大口）', r.passThrough], ['クロスコネクト', r.connect],
     ['初期費用', r.setup],
   ].filter(x => x[1]);
   const costs = [
-    ['電力量料金・再エネ賦課金', r.energy, 'levy'], ['基本料金', r.basic, 'grid'], ['人件費', r.payroll, 'shift'],
-    ['研修・試験', r.expense], ['減価償却', r.depreciation, 'depreciation'], ['SLA返金', r.credit, 'sla'],
+    ['電力量料金・再エネ賦課金', r.energy], ['基本料金', r.basic], ['人件費', r.payroll],
+    ['研修・試験', r.expense], ['減価償却', r.depreciation], ['SLA返金', r.credit],
   ].filter(x => x[1]);
-  const [text, refs] = memos[state.month - 1];
-  const memo = r.outage
-    ? `<div class="alert ${r.outage}"><b>${icon('power')}${r.outage === 'down' ? '停電で4時間停止…' : '停電を乗り切った！'}</b>
-        <p>${outageText[r.outage]}</p>${cite(['outage', 'sla'])}</div>`
-    : `<div class="memo"><b>${icon('book')}業界メモ</b><p>${text}</p>${cite(refs)}
-        ${month === 7 && !state.tested ? `<p class="negative">${outageText.warning}</p>` : ''}</div>`;
+  const event = r.outage === 'down'
+    ? `<div class="alert down"><b>${icon('power')}停電で${OUTAGE_HOURS}時間停止…</b>
+        <p>雷で停電し、発電機が起動しませんでした。お客様への返金（SLA返金）が発生しています。発電機の総合試験を済ませておけば防げました。</p></div>`
+    : r.outage === 'safe'
+      ? `<div class="alert safe"><b>${icon('power')}停電を乗り切った！</b>
+        <p>雷で停電しましたが、総合試験ずみの発電機が起動し、お客様の機器は止まりませんでした。</p></div>`
+      : month === 7 && !state.tested
+        ? `<div class="alert warn"><b>${icon('power')}来月は雷が多い季節</b>
+          <p>停電に備えて、「設備」タブで発電機の総合試験（${money(TEST_COST)}）を済ませておこう。</p></div>`
+        : '';
   const ending = r.balance < 0 ? '資金が尽きました' : r.won ? `${icon('cup')} 年度末を黒字で締めくくった！` : '年度末は赤字でした';
   const names = ['営業黒字', `PUE ${GOAL.pue}以下`, `稼働率${pct(GOAL.utilization)}以上`];
   const final = r.final ? `<p class="ending ${r.won ? 'won' : ''}">${ending}</p>
-    <div class="stars">${r.stars.map((on, i) => `<span class="${on ? 'on' : ''}">${icon('star')}${names[i]}</span>`).join('')}</div>
-    <small class="calc">★PUE 1.4は${term('benchmark', '省エネ法の目標')}、稼働率78%はEquinixの水準（2026年3Q）。</small>` : '';
+    <div class="stars">${r.stars.map((on, i) => `<span class="${on ? 'on' : ''}">${icon('star')}${names[i]}</span>`).join('')}</div>` : '';
   dialog(r.final ? `${month}月の決算・経営終了` : `${month}月の決算`, `
     <div class="lines"><h3>売上</h3>${sales.map(x => row(x, 1)).join('') || line('売上', '0万円')}
       <h3>費用</h3>${costs.map(x => row(x, -1)).join('')}
       ${line('営業利益', signed(r.profit), 'sum')}
-      <small class="calc">${term('ebitda', 'EBITDA')} ${money(r.ebitda - r.credit)}・PUE ${r.pue ? r.pue.toFixed(2) : '—'}・稼働率 ${pct(r.utilization)}</small>
+      <small class="calc">EBITDA ${money(r.ebitda - r.credit)}・PUE ${r.pue ? r.pue.toFixed(2) : '—'}・稼働率 ${pct(r.utilization)}</small>
     </div>
     <div class="balance">${r.spent ? `<small>今月の設備投資 ${money(-r.spent)}（支払い済み）</small>` : ''}月末資金<b>${money(r.balance)}</b></div>
-    ${final || memo}${r.final ? memo : ''}
+    ${final}${event}
     ${r.promotions.map(p => `<small class="promo">${icon('staff')}${p}</small>`).join('')}`,
   r.final ? 'もう一度遊ぶ' : `${calendar(state.month + 1)}月へ`, () => {
     if (r.final) state = newGame();
@@ -486,29 +497,52 @@ function settle() {
 }
 
 function help(welcome) {
-  const glossaryList = Object.entries(glossary).map(([k, [name]]) => term(k, name)).join('');
-  const sourceList = Object.values(sources).map(([org, name, year, url]) =>
-    `<li><a href="${url}" target="_blank" rel="noopener">${org}「${name}」</a>（${year}）</li>`).join('');
-  dialog(welcome ? 'ようこそ、所長！' : '遊び方と資料', `
-    <p>雲の上の${term('colocation', 'コロケーション')}型データセンター「そらいろDC」を任されました。今はお客様が少なく、毎月赤字です。<b>年度末（3月）の決算を営業黒字に</b>しよう！</p>
-    <details open><summary>遊び方</summary>
+  dialog(welcome ? 'ようこそ、所長！' : '遊び方', `
+    <p>雲の上のデータセンター「そらいろDC」を任されました。お客様のサーバーを預かり、場所・電源・冷却を貸す仕事です。今はお客様が少なく、毎月赤字です。<b>年度末（3月）の決算を営業黒字に</b>しよう！</p>
+    <div class="howto">
       <p>① <b>案件</b>：毎月届く引き合いから1件受注。ラック貸しは1架ごとの月額、大口は1kWごとの月額＋電気代の実費精算です。</p>
       <p>② <b>設備</b>：利用開始の月までに、ラック・電源・冷却・受電・冗長性（Tier）をそろえよう。工期があり、代金は発注時に払い、完成後15年で減価償却します。</p>
       <p>③ <b>人材</b>：設備が増えたら、保守と24時間監視の担当も増やそう。営業が育つと大口の引き合いが届きます。</p>
       <p>④ <b>月末決算</b>：売上から電気代・人件費・減価償却を引いて営業利益が出ます。月末資金がマイナスで経営終了。PUEは空いているほど悪化するので、受注と投資のバランスが大切です。</p>
-      <p>★ボーナス：PUE ${GOAL.pue}以下（省エネ法の目標）、稼働率${pct(GOAL.utilization)}以上。停電への備えもお忘れなく。</p>
-    </details>
-    <details><summary>用語集（${Object.keys(glossary).length}語）</summary><div class="terms">${glossaryList}</div></details>
-    <details><summary>現実との違い</summary><ul class="gaps">${gaps.map(g => `<li>${g}</li>`).join('')}</ul></details>
-    <details><summary>出典（${Object.keys(sources).length}件）</summary><ol class="sources">${sourceList}</ol></details>
-    ${welcome ? '' : '<button id="restart">最初からやり直す</button>'}`, welcome ? 'はじめる' : '閉じる', () => modal.close(), '');
+      <p>★ボーナス：PUE ${GOAL.pue}以下、稼働率${pct(GOAL.utilization)}以上。停電への備えもお忘れなく。</p>
+    </div>
+    ${welcome ? '<p class="calc">データセンター業界のくわしい話は、右上の「?」から「業界ノート」でいつでも読めます。</p>'
+      : `<button id="note">${icon('book')}業界ノートを読む</button><button id="restart">最初からやり直す</button>`}`,
+  welcome ? 'はじめる' : '閉じる', () => modal.close(), '');
   if (!welcome) {
+    $('note').onclick = notebook;
     $('restart').onclick = () => dialog('最初からやり直す', '<p>今の経営データを消して、4月から始めます。</p>', 'やり直す', () => {
       state = newGame();
       tab = 0;
       changed('経営スタート！', 'accept');
     });
   }
+}
+
+// The 業界ノート: everything researched for the game, read only when the player opens it.
+function notebook() {
+  const section = (heading, body) => `<details><summary>${heading}</summary>${body}</details>`;
+  const entries = list => `<dl class="notes">${list.map(([name, lines, refs]) =>
+    `<dt>${name}</dt><dd>${lines.map(text => `<span>${text}</span>`).join('')}${refs ? cite(refs) : ''}</dd>`).join('')}</dl>`;
+  const terms = Object.values(glossary).map(([name, text, refs]) => [name, [text], refs]);
+  const kinds = Object.entries(kindNotes).map(([id, [text, refs]]) => [`${clients[id].kind}（${clients[id].name}）`, [text], refs]);
+  const plant = Object.entries(facilityNotes).map(([k, [basis, real, refs]]) => [facilities[k].name, [basis, real], refs]);
+  const crew = Object.entries(roleNotes).map(([role, [text, pay, refs]]) =>
+    [roles[role].title, [text, `${pay}。ゲームの給与は年収÷12で月${money(roles[role].pay, 1)}`], refs]);
+  const months = memos.map(([text, refs], i) => [`${calendar(i + 1)}月`, [text], refs]);
+  const sourceList = Object.values(sources).map(([org, name, year, url]) =>
+    `<li><a href="${url}" target="_blank" rel="noopener">${org}「${name}」</a>（${year}）</li>`).join('');
+  dialog('業界ノート', `
+    <p>ゲームの数字や設定の元になった、データセンター業界の話と出典です。遊ぶのに読む必要はありません。ゲーム用に簡単にしたところは「現実との違い」にまとめています。</p>
+    ${section(`用語集（${terms.length}語）`, entries(terms))}
+    ${section('お客様の種類', entries(kinds))}
+    ${section('設備の価格と工期', entries(plant))}
+    ${section('職種と給与', entries(crew))}
+    ${section('月ごとの業界メモ', entries(months))}
+    ${section('現実との違い', `<ul class="gaps">${gaps.map(g => `<li>${g}</li>`).join('')}</ul>`)}
+    ${section(`出典（${Object.keys(sources).length}件）`, `<ol class="sources">${sourceList}</ol>`)}`,
+  '閉じる', () => modal.close(), '◀ 遊び方');
+  $('back').onclick = () => help(false);
 }
 
 function audioButton() {
@@ -530,10 +564,9 @@ document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   if (!['audio', 'confirm', 'settle'].includes(button.id)) play('tap');
-  const { term: k, gauge, role } = button.dataset;
-  if (k) showTerm(k);
+  const { tip, gauge } = button.dataset;
+  if (tip) showTip(tip);
   if (gauge !== undefined) showGauge(Number(gauge));
-  if (role) showRole(role);
   if (button.hasAttribute('data-help')) help(false);
 }, true);
 $('tabs').innerHTML = ['mail', 'build', 'staff', 'list'].map((symbol, i) =>
@@ -544,7 +577,7 @@ $('tabs').onclick = event => {
 };
 $('desk').onclick = event => {
   const button = event.target.closest('button');
-  if (!button || button.dataset.term || button.dataset.role) return;
+  if (!button || button.dataset.tip) return;
   const { offer: id, build, train: index, hire: role } = button.dataset;
   if (id) offer(id);
   if (build) purchase(build);
