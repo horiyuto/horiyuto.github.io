@@ -180,7 +180,8 @@ nav svg { color: var(--accent); width: 1.6em }
 small { color: #b0c2e6; font-size: .77em; font-weight: 500 }
 #games { --accent: #ff91a2; --left: 26%; --top: 34%; --area: polygon(16% 39%, 21% 33%, 36% 36%, 36% 55%, 31% 63%, 15% 60%) }
 #music { --accent: #ffda72; --left: 54%; --top: 29%; --area: polygon(45% 39%, 53% 29%, 60% 29%, 60% 50%, 55% 55%, 45% 53%) }
-#synth { --accent: #80e4f7; --left: 62%; --top: 55%; --area: polygon(47% 59%, 55% 53%, 77% 61%, 77% 68%, 69% 74%, 49% 69%) }
+#synth { --accent: #80e4f7; --left: 55%; --top: 56%; --area: polygon(47% 59%, 55% 53%, 66% 57%, 59% 71.5%, 49% 69%) }
+#xd { --accent: #9ff0c4; --left: 69%; --top: 60%; --area: polygon(66% 57%, 77% 61%, 77% 68%, 69% 74%, 59% 71.5%) }
 #learning { --accent: #cda1ff; --left: 80%; --top: 37%; --area: polygon(67% 44%, 85% 36%, 90% 46%, 82% 51%, 84% 61%, 72% 58%) }
 
 .spot { pointer-events: none }
@@ -239,8 +240,8 @@ nav a:is(:focus-visible, :hover, :active) .spot::after { opacity: 1 }
   .spot::after { transition: none }
 }
 
-@media (max-width: 59rem) {
-  :root { --header: 4.6rem; --menu: 10rem }
+@media (max-width: 68rem) {
+  :root { --header: 4.6rem; --menu: 11rem; --scene: min(94vw, 58rem, max(20rem, 100svh - var(--header) - var(--menu))) }
   nav {
     display: grid;
     grid-template-columns: auto auto;
@@ -252,7 +253,7 @@ nav a:is(:focus-visible, :hover, :active) .spot::after { opacity: 1 }
 }
 
 @media (max-width: 34rem) {
-  :root { --header: 4.3rem; --menu: 14.5rem; --scene: 100vw }
+  :root { --header: 4.3rem; --menu: 17.5rem; --scene: 100vw }
   .github { font-size: .875rem }
   nav {
     grid-template-columns: 1fr;
@@ -276,8 +277,8 @@ nav a:is(:focus-visible, :hover, :active) .spot::after { opacity: 1 }
   .sky::after { top: 28% }
 }
 
-@media (max-width: 34rem) and (max-height: 43rem) {
-  :root { --header: 3.5rem; --menu: 13rem; --scene: min(100vw, max(17rem, 100svh - var(--header) - var(--menu))) }
+@media (max-width: 34rem) and (max-height: 47rem) {
+  :root { --header: 3.5rem; --menu: 16rem; --scene: min(100vw, max(17rem, 100svh - var(--header) - var(--menu))) }
   nav { padding-block: 0 .75rem }
   nav a { font-size: .875rem }
 }
