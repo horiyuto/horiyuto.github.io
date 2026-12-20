@@ -234,7 +234,7 @@ button.card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink) 
   border-radius: 10px; margin: 9px 0; font-weight: 600;
 }
 .real b { color: var(--blue) }
-.term { border: 0; background: none; padding: 0; color: var(--blue); font-weight: 900; text-decoration: underline dotted; text-underline-offset: 3px; font-size: inherit }
+.linkbtn { border: 0; background: none; padding: 4px 0 0; color: var(--blue); font-weight: 900; text-decoration: underline dotted; text-underline-offset: 3px; font-size: inherit; font-family: inherit; cursor: pointer }
 .picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-bottom: 12px }
 .picker button {
   min-height: 52px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 4px 6px 6px; font-weight: 900; font-size: 13px; line-height: 1.25;

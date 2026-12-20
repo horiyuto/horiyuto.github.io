@@ -99,19 +99,33 @@ try {
     await closeModals();
     if (await page.eval('!!chipFab.sheet')) await press('.sheet .close');
 
-    // P/L, cash and the industry notes with sources.
-    await press('#tabs [data-tab="biz"]');
-    assert.equal(await page.eval('!!document.querySelector("#chart")'), true);
-    await press('.seg [data-v="notes"]');
+    // Play screens stay free of source notes; the market card does not open one either.
+    for (const tab of ['staff', 'dev', 'orders', 'invest', 'biz']) {
+      await press(`#tabs [data-tab="${tab}"]`);
+      const views = await page.eval('[...document.querySelectorAll(".sheet .seg button")].map((b) => b.dataset.v)');
+      for (const v of views.length ? views : [null]) {
+        if (v) await press(`.seg [data-v="${v}"]`);
+        assert.equal(await page.eval('document.querySelectorAll("#layer .real, #layer .src, #layer details.note-item").length'), 0, `no notes in ${tab}${v ? `/${v}` : ''}`);
+      }
+      await press('.sheet .close');
+    }
+    await press('#dash [data-act="market"]');
+    assert.equal(await page.eval('chipFab.modalOpen'), false, 'the market card shows no note');
+
+    // The industry notes open only from the menu, and closing them returns to the game.
+    await press('#menuBtn');
+    await press('.modal [data-mb="0"]');
+    assert.equal(await page.eval('chipFab.sheet'), 'notes');
     const notes = await page.eval('document.querySelectorAll("details.note-item").length');
     assert.ok(notes >= 30, `${notes} notes`);
     await press('details.note-item summary');
     assert.ok(await page.eval('document.querySelectorAll("details.note-item[open] .src a[target=_blank]").length > 0'), 'notes link their sources');
     await shot('06-notes');
-    await press('.seg [data-v="pl"]');
-    await press('.sheet .term');
-    assert.equal(await page.eval('chipFab.modalOpen'), true, 'a term opens its note');
-    await press('.modal [data-mb="0"]');
+    await press('.sheet .close');
+    assert.equal(await page.eval('chipFab.sheet'), null, 'closing the notes goes back to the game');
+    await press('#tabs [data-tab="biz"]');
+    assert.equal(await page.eval('document.querySelectorAll("#layer details.note-item").length'), 0, '経営 does not reopen on the notes');
+    assert.ok(['pl', 'cash'].includes(await page.eval('document.querySelector(".seg [aria-pressed=true]").dataset.v')));
     await press('.sheet .close');
 
     // Time runs, the BGM plays once and can be turned off and on.
@@ -153,6 +167,9 @@ try {
 
   await scenario('pc', { width: 1280, height: 800 }, async ({ page, press, shot, day }) => {
     await page.goto(URL_);
+    await press('#notesBtn');
+    assert.equal(await page.eval('chipFab.sheet'), 'notes', 'the notes can be read from the title screen');
+    await press('.sheet .close');
     await press('#newBtn');
     await press('.modal [data-mb="0"]');
     await page.key('3', 'Digit3');

@@ -32,7 +32,7 @@
         '平面型（プレーナ）から、ひれ状のチャネルをゲートで挟む FinFET へ（Intel 22nm Tri-Gate を2011年に発表）。さらにチャネルを囲む GAA／ナノシートへ（Samsung 3nm 2022年、TSMC N2）。',
         'High-k／メタルゲートは Intel 45nm（2007年）から。銅配線は TSMC 130nm（2001年）で本格化。',
       ],
-      game: '世代の説明に構造の変化を表示しています（28nm は High-k、16nm から FinFET、3nm は FinFET→GAA の境目）。',
+      game: '構造の違いは、世代ごとの性能・チップの大きさ・製造期間の差として表しています（28nm は High-k、16nm から FinFET、3nm は FinFET→GAA の境目）。各世代の一覧は「プロセス世代（ノード）」に。',
       src: [['Intel 2011', 'https://www.intc.com/news-events/press-releases/detail/655/intel-reinvents-transistors-using-new-3-d-structure'], ['Intel 2007', 'https://www.intel.com/pressroom/archive/releases/2007/20071025corp.htm']],
     },
     {

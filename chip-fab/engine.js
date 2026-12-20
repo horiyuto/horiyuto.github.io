@@ -79,7 +79,7 @@
     process: { name: 'プロセス', long: 'プロセス技術者', text: '工程の条件づくりと新世代の立ち上げ。欠陥を減らし、立ち上げを早める', pay: 0.0055 },
     equip: { name: '装置', long: '装置エンジニア', text: '装置の導入・点検・修理。止まる時間を減らし、製造期間を縮める', pay: 0.005 },
     quality: { name: '品質', long: '歩留まり・品質', text: '不良のデータを調べて原因を絞る。歩留まりの改善と車載認定を進める', pay: 0.005 },
-    sales: { name: '営業', long: '営業・FAE', text: 'お客さんの設計に採用してもらう。商談の数と条件を良くする', pay: 0.0055 },
+    sales: { name: '営業', long: '営業', text: 'お客さんの設計に採用してもらう。商談の数と条件を良くする', pay: 0.0055 },
   };
   const ROLE_KEYS = Object.keys(ROLES);
 
@@ -101,8 +101,8 @@
   const CERT_ROLES = ['process', 'equip', 'quality'];
 
   const FACILITIES = {
-    inspect: { name: '欠陥検査装置', price: 20, max: 3, text: '欠陥を早く見つけ、欠陥密度の下がり方が速くなる' },
-    amhs: { name: '天井搬送（AMHS/OHT）', price: 30, max: 2, text: 'FOUP を自動で運ぶ。マスク1層あたりの日数が縮む' },
+    inspect: { name: '欠陥検査装置', price: 20, max: 3, text: '欠陥を早く見つけ、歩留まりの上がり方が速くなる' },
+    amhs: { name: '天井搬送', price: 30, max: 2, text: 'ウェーハの箱を天井のレールで自動で運ぶ。製造期間が縮む' },
     eda: { name: '設計サーバー・EDA', price: 6, max: 3, text: '設計ツールと計算機。開発が速くなる' },
     lounge: { name: '休憩室・社員食堂', price: 3, max: 2, text: '交替勤務の疲れをいやす。体力の回復が速くなる' },
     water: { name: '超純水リサイクル', price: 12, max: 1, text: '水を再利用する。渇水のときも止まりにくい' },
@@ -121,15 +121,15 @@
   const GOALS = [
     { id: 'dev', text: '自社チップを開発する', hint: '「開発」で種類と用途を選ぼう', test: (s) => s.chips.some((c) => c.state === 'ready') },
     { id: 'contract', text: '契約を結ぶ', hint: '「受注」で量産の契約を選ぼう', test: (s) => s.stats.contracts > 0 },
-    { id: 'deliver', text: '初めて出荷する', hint: '製造期間（前工程＋後工程）が終わると月末に出荷', test: (s) => s.stats.shipped > 0 },
+    { id: 'deliver', text: '初めて出荷する', hint: '製造期間が終わると、月末に出荷', test: (s) => s.stats.shipped > 0 },
     { id: 'black', text: '月の営業利益を黒字にする', hint: '工場を空けないことが大事（稼働率）', test: (s) => s.history.some((h) => h.op > 0) },
     { id: 'team', text: '社員を6人にする', hint: '「社員」から採用しよう', test: (s) => s.staff.length >= 6 },
     { id: 'n130', text: '130nm を立ち上げる', hint: '「投資」で新しい世代へ', test: (s) => s.unlocked.includes(1) },
-    { id: 'car', text: '車載認定（AEC-Q100）を取る', hint: '品質の人がいると早い', test: (s) => s.chips.some((c) => c.car) },
+    { id: 'car', text: '車載認定を取る', hint: '品質の人がいると早い', test: (s) => s.chips.some((c) => c.car) },
     { id: 'b300', text: '300mm 新棟を建てる', hint: '大きなウェーハで、一度にたくさん', test: (s) => s.buildings.includes('b300') },
-    { id: 'n28', text: '28nm を立ち上げる', hint: '液浸露光の世代', test: (s) => s.unlocked.includes(3) },
-    { id: 'n16', text: 'FinFET（16nm）を立ち上げる', hint: 'トランジスタが立体に', test: (s) => s.unlocked.includes(4) },
-    { id: 'euv', text: 'EUV で 7nm を立ち上げる', hint: '先端棟と EUV 露光装置が必要', test: (s) => s.unlocked.includes(5) },
+    { id: 'n28', text: '28nm を立ち上げる', hint: '「投資」→「世代」で 65nm の次へ', test: (s) => s.unlocked.includes(3) },
+    { id: 'n16', text: '16nm を立ち上げる', hint: 'もっと性能の高いチップが作れる', test: (s) => s.unlocked.includes(4) },
+    { id: 'euv', text: '7nm を立ち上げる', hint: '先に「先端棟（EUV対応）」を建てよう', test: (s) => s.unlocked.includes(5) },
     { id: 'n3', text: '3nm を立ち上げる', hint: '世界の最先端へ', test: (s) => s.unlocked.includes(6) },
   ];
 
@@ -529,7 +529,7 @@
     if (o.kind === 'own') {
       chip = chipId ? s.chips.find((c) => c.id === chipId) : bestChip(s, o);
       if (!chip || !chipsFor(s, o).includes(chip)) {
-        return fail(MARKETS[o.market].qual && !s.chips.some((c) => c.type === o.type && c.car) ? '車載には AEC-Q100 認定済みのチップが必要です' : `条件を満たす${TYPES[o.type].name}がありません`);
+        return fail(MARKETS[o.market].qual && !s.chips.some((c) => c.type === o.type && c.car) ? '車載には車載認定済みのチップが必要です' : `条件を満たす${TYPES[o.type].name}がありません`);
       }
       node = chip.node;
     } else {
@@ -886,7 +886,7 @@
     if (!p) return fail('社員を選んでください');
     const c = nextCert(p);
     if (!c) return fail('受けられる技能検定はありません');
-    if (p.lv < c.lv) return fail(`${c.name}は Lv${c.lv} から受けられます（実際は実務経験の年数が条件）`);
+    if (p.lv < c.lv) return fail(`${c.name}は Lv${c.lv} から受けられます`);
     if (p.away) return fail(`${p.name}はいま不在です`);
     pay(s, 'training', c.fee);
     const chance = clamp(0.35 + (p.skill - c.skill) / 40, 0.1, 0.95);

@@ -191,18 +191,12 @@
     if (first) first.focus({ preventScroll: true });
   }
 
-  // ---- terms (glossary links) ----
-  const term = (key, label) => `<button class="term" data-act="note" data-key="${key}">${esc(label || N.byKey[key].title)}</button>`;
-  function noteHtml(n, withShort = true) {
-    return `${withShort ? `<p class="note" style="font-weight:700;color:var(--ink)">${esc(n.short)}</p>` : ''}
-      <div class="real" style="text-align:left"><b>現実では</b>${n.real.map((r) => `<br>・${esc(r)}`).join('')}</div>
-      <div class="real game-note" style="text-align:left"><b>ゲームでは</b><br>${esc(n.game)}</div>
+  // ---- 業界ノート (read only when the player opens it from the menu) ----
+  function noteHtml(n) {
+    const nodes = n.key === 'node' ? `<div class="real game-note" style="text-align:left"><b>ゲームの世代</b>${E.NODES.map((x) => `<br>・${x.name}：${x.wafer}mm・${esc(x.fet)}・${esc(x.litho)}・マスク約${x.masks}層・現実の量産 ${x.year}年ごろ`).join('')}</div>` : '';
+    return `<div class="real" style="text-align:left"><b>現実では</b>${n.real.map((r) => `<br>・${esc(r)}`).join('')}</div>
+      <div class="real game-note" style="text-align:left"><b>ゲームでは</b><br>${esc(n.game)}</div>${nodes}
       <p class="note src" style="text-align:left">出典：${n.src.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、')}</p>`;
-  }
-  function showNote(key) {
-    const n = N.byKey[key];
-    if (!n) return;
-    modal({ title: esc(n.title), html: noteHtml(n), buttons: [{ label: 'とじる' }] });
   }
 
   // ---- time ----
@@ -269,16 +263,17 @@
         const n = E.NODES[ev.node];
         log(`${n.name} の立ち上げに成功！`, 'good');
         sfx('fanfare');
+        const fresh = E.TYPE_KEYS.filter((k) => E.TYPES[k].nodes[0] === ev.node).map((k) => E.TYPES[k].name);
         modal({
           art: icon('wafer'), title: `${n.name} 立ち上げ成功！`,
-          html: `<p>${esc(n.fet)}・${esc(n.litho)}・マスク約${n.masks}層。<br>現実では TSMC が ${n.year}年ごろ量産を始めた世代です。</p>
-            <p class="note">はじめは欠陥が多く、歩留まりは低め。量産しながら改善していきます（${term('ramp', '新世代の立ち上げ')}）。ラインは「投資」から。</p>`,
+          html: `<p>${n.name} のチップを作れるようになりました。${fresh.length ? `<br>新しく作れる品種：<b>${esc(fresh.join('・'))}</b>` : ''}</p>
+            <p class="note">はじめは歩留まりが低め。量産しながら上がっていきます。ラインは「投資」から。</p>`,
           buttons: [{ label: 'やった！' }],
         });
         break;
       }
       case 'tapeout':
-        log(`テープアウト！ マスク代 ${money(E.NODES[ev.project.node].mask)} を払って試作へ`, 'good');
+        log(`設計完了！ マスク代 ${money(E.NODES[ev.project.node].mask)} を払って試作へ`, 'good');
         sfx('tapeout');
         break;
       case 'respin':
@@ -298,7 +293,7 @@
         break;
       }
       case 'qualDone':
-        log(`「${ev.chip.model}」が車載認定（AEC-Q100 相当）に合格！`, 'good');
+        log(`「${ev.chip.model}」が車載認定に合格！`, 'good');
         sfx('good');
         break;
       case 'lots':
@@ -371,7 +366,7 @@
       art: personImg(person.look, 'stand'), artCls: 'tall', title: '引き抜きの話',
       html: `<p>${esc(person.name)}（${esc(E.ROLES[person.role].long)}・Lv${person.lv}）に、よその会社から声がかかっています。</p>
         <p>月給を <b>${money(p.raise)}</b> 上げれば残ってくれそうです。</p>
-        <p class="note">${term('talent', '人手不足')}で、技術者の取り合いが続いています。</p>`,
+        <p class="note">送り出すと、この人は会社を辞めます。</p>`,
       buttons: [
         { label: `引き留める（月給 +${money(p.raise)}）`, act: () => { E.decide(s, true); log(`${person.name}を昇給で引き留めた`, 'good'); }, sound: 'coin' },
         { label: '送り出す', cls: 'sub', act: () => { E.decide(s, false); log(`${person.name}が退職した`, 'bad'); } },
@@ -420,7 +415,7 @@
       title: '倒産…',
       html: `<p>現金のマイナスが3か月続き、工場を手放すことになりました。</p>
         <p class="note">${dateText(s.day, false)}・評判 ${Math.round(s.rep)}・チップ ${s.chips.length}種・立ち上げた世代 ${s.unlocked.map((n) => E.NODES[n].name).join('、')}</p>
-        <p class="note">${term('depr', '減価償却')}と稼働率がカギ。不況に備えて借入枠と現金を残しておこう。</p>`,
+        <p class="note">ラインを空けずに動かし、不況に備えて現金と借入の余裕を残しておこう。</p>`,
       buttons: [{ label: 'もう一度はじめる', act: () => startNew() }, { label: 'タイトルへ', cls: 'sub', act: () => toTitle() }],
     });
   }
@@ -512,7 +507,7 @@
     // market
     const m = s.market;
     const trend = E.MARKET_KEYS.map((k) => `<span>${E.MARKETS[k].name.replace('データセンター・AI', 'DC・AI')} ${m.trend[k] >= 1.05 ? '↑' : m.trend[k] <= 0.95 ? '↓' : '→'}</span>`).join('');
-    cards.push(`<button class="card" data-act="note" data-key="cycleMarket"><h3><img class="px" alt="" src="${icon('coin')}">市況：${esc(E.PHASES[m.phase].name)}${m.war > 0 ? '・成熟世代が値下げ競争中' : ''}</h3><div class="minirow">${trend}</div></button>`);
+    cards.push(`<button class="card" data-act="market"><h3><img class="px" alt="" src="${icon('coin')}">市況：${esc(E.PHASES[m.phase].name)}${m.war > 0 ? '・成熟世代が値下げ競争中' : ''}</h3><div class="minirow">${trend}</div></button>`);
     const html = cards.join('');
     if (html !== dashHtml) {
       dashHtml = html;
@@ -521,7 +516,7 @@
   }
 
   // ---- sheets ----
-  const TITLES = { staff: '社員', dev: '開発', orders: '受注', invest: '投資', biz: '経営' };
+  const TITLES = { staff: '社員', dev: '開発', orders: '受注', invest: '投資', biz: '経営', notes: '業界ノート' };
   function openSheet(tab) {
     if (sheet === tab) return;
     sheet = tab;
@@ -559,9 +554,9 @@
     const body = $('sheetBody');
     const y = body.scrollTop;
     $('sheetTitle').textContent = TITLES[sheet];
-    body.innerHTML = { staff: staffSheet, dev: devSheet, orders: ordersSheet, invest: investSheet, biz: bizSheet }[sheet]();
+    body.innerHTML = { staff: staffSheet, dev: devSheet, orders: ordersSheet, invest: investSheet, biz: bizSheet, notes: notesSheet }[sheet]();
     body.scrollTop = top ? 0 : y;
-    if (sheet === 'biz' && ui.biz === 'pl') drawChart();
+    if (sheet === 'biz' && ui.biz !== 'cash') drawChart();
   }
   function renderAll() {
     renderHud();
@@ -571,13 +566,12 @@
   const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, label]) => `<button data-act="seg" data-key="${key}" data-v="${v}" aria-pressed="${ui[key] === v}">${label}</button>`).join('')}</div>`;
   const btn = (label, act, data = {}, opts = {}) => `<button class="btn ${opts.cls || ''}" data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${opts.disabled ? 'disabled' : ''}>${label}${opts.small ? `<small>${opts.small}</small>` : ''}</button>`;
   const tag = (text, cls) => `<span class="tag ${cls || ''}">${text}</span>`;
-  const real = (html) => `<div class="real"><b>現実では</b> ${html}</div>`;
 
   // -- staff --
   function staffSheet() {
     let html = seg('staff', [['list', `社員 ${s.staff.length}/${E.deskCap(s)}人`], ['hire', `採用（応募 ${s.candidates.length}人）`]]);
     if (ui.staff === 'list') {
-      html += '<p class="lead">1人は「中心になる技術者」。オペレーターや交替の人はラインの運転費に含まれています。研修中はその人が仕事を抜けます。</p>';
+      html += '<p class="lead">研修中はその人が仕事を抜けます。へとへとになったら「休暇」で回復。</p>';
       for (const p of s.staff) {
         const role = E.ROLES[p.role];
         const need = 20 + p.lv * 10;
@@ -595,7 +589,6 @@
           ${cert ? btn(`${cert.name}`, 'exam', { id: p.id }, { cls: 'blue', disabled: !!p.away || p.lv < cert.lv, small: p.lv < cert.lv ? `Lv${cert.lv}から` : `合格率 ${pct(Math.max(0.1, Math.min(0.95, 0.35 + (p.skill - cert.skill) / 40)))}` }) : ''}
           ${btn('休暇', 'rest', { id: p.id }, { cls: 'sub', disabled: !!p.away || p.stamina >= 95, small: '4日で全快' })}</div></div>`;
       }
-      html += real(`装置エンジニアは海外の実機研修10週間＋OJT 約3か月、分野によっては一人前まで約10年（${term('training', '育成と研修')}）。国の${term('cert', '技能検定')}は実務経験が受検の条件。工場は${term('shift', '交替勤務')}で動いています。`);
     } else {
       html += `<p class="lead">今月の応募者です。応募は毎月入れ替わります。席は建屋ごとに増えます（いま ${s.staff.length}/${E.deskCap(s)}席）。</p>`;
       if (!s.candidates.length) html += '<p class="note">いまは応募がありません。</p>';
@@ -608,7 +601,6 @@
           <div class="actions">${btn('採用する', 'hire', { id: c.id }, { disabled: s.staff.length >= E.deskCap(s) || s.cash < fee, small: `採用費 ${money(fee)}` })}</div></div>`;
       }
       html += `<div class="actions">${btn('求人を出し直す', 'scout', {}, { cls: 'sub', disabled: s.cash < E.SCOUT, small: `${money(E.SCOUT)}・応募者が入れ替わる` })}</div>`;
-      html += real(`日本の主要9社だけで10年間に4.3万人が必要（JEITA）。米国も2030年までに6.7万人が埋まらない見込み（${term('talent', '人手不足')}）。大学・高専との${term('campus', '連携')}も進んでいます。`);
     }
     return html;
   }
@@ -620,8 +612,7 @@
     modal({
       title: `${esc(p.name)}の研修`,
       html: `<p class="note">研修中は仕事を抜けます。終わると能力が上がり、経験もたまります。</p>${list.map(([k, c]) => `<div class="item" style="text-align:left"><div class="name">${esc(c.name)}</div><div class="sub">${esc(c.text)}・能力 +${c.gain[0]}〜${c.gain[1]}</div>
-        <div class="actions">${btn('受けさせる', 'train', { id, course: k }, { disabled: s.cash < c.cost, small: `費用 ${money(c.cost)}` })}</div></div>`).join('')}
-        <p class="note">${term('training', '実際の研修の長さ')}</p>`,
+        <div class="actions">${btn('受けさせる', 'train', { id, course: k }, { disabled: s.cash < c.cost, small: `費用 ${money(c.cost)}` })}</div></div>`).join('')}`,
       buttons: [{ label: 'やめる', cls: 'sub' }],
     });
   }
@@ -648,10 +639,10 @@
       if (pr.phase === 'design') {
         const rate = E.designRate(s);
         html += `<p class="sub">設計中。設計エンジニアの力で進みます（1日 ${rate.toFixed(1)}）。</p><div class="progress"><i style="width:${pct(Math.min(1, pr.work / pr.need))}"></i></div>
-          <p class="note">設計が終わるとテープアウト（設計データをマスクにする）。マスク代 ${money(E.NODES[pr.node].mask)} がかかり、試作に ${E.cycleDays(s, pr.node)}日。</p>`;
+          <p class="note">設計が終わると、マスク代 ${money(E.NODES[pr.node].mask)} を払って試作へ（${E.cycleDays(s, pr.node)}日）。</p>`;
       } else {
         html += `<p class="sub">試作中：あと ${Math.max(0, pr.until - s.day)}日で試作品ができます。${pr.spins ? `作り直し ${pr.spins}回目。` : ''}</p>
-          <p class="note">検証が弱いと不具合が見つかり、マスクを作り直すことがあります（再設計）。</p>`;
+          <p class="note">設計チームの能力が低いと不具合が出て、マスク代を払って作り直すことがあります。</p>`;
       }
       html += '</div>';
     } else {
@@ -683,7 +674,7 @@
         const noLine = !s.lines.some((l) => l.node === ui.node);
         html += `<div class="item"><div class="name">${esc(t.name)}・${E.NODES[ui.node].name}・${esc(E.MARKETS[ui.market].name)}向け</div>
           <div class="meters" style="grid-template-columns:auto 1fr"><span>設計費</span><b style="text-align:left">${money(plan.cost)}</b>
-          <span>マスク代</span><b style="text-align:left">${money(plan.mask)}（テープアウト時）</b>
+          <span>マスク代</span><b style="text-align:left">${money(plan.mask)}（設計が終わったとき）</b>
           <span>期間</span><b style="text-align:left">${!designers.length ? '設計エンジニアがいません' : Number.isFinite(plan.days) ? `設計 約${plan.days}日＋試作 ${E.cycleDays(s, ui.node)}日` : '設計エンジニアが全員不在です'}</b>
           <span>チップ</span><b style="text-align:left">${area}mm²・1枚から ${num(dies)}個・歩留まり ${pct(y)}</b>
           <span>相場</span><b style="text-align:left">1個 ${yen(Math.round(E.listPrice(ui.type, ui.node)))}前後</b></div>
@@ -705,7 +696,6 @@
         <div class="tags">${c.car ? tag('車載認定済み', 'good') : ''}${c.qualifying ? tag(`車載認定の試験中 ${pct(c.qual / E.QUAL_WORK)}`, 'blue') : ''}${using ? tag(`契約 ${using}件で使用中`, 'warn') : ''}</div></div></div>
         ${carOk && !c.car && !c.qualifying ? `<div class="actions">${btn('車載認定を受ける', 'qual', { id: c.id }, { cls: 'blue', disabled: s.cash < E.qualCost(c), small: `${money(E.qualCost(c))}・品質の人が多いほど早い` })}</div>` : ''}</div>`;
     }
-    html += real(`高度な SoC の設計費は 28nm で約5,100万ドル、7nm で約3億ドル（IBS の推計）。${term('design', '設計費とマスク代')}・${term('asp', 'チップの値段')}・${term('yield', '歩留まり')}・${term('aec', '車載認定')}`);
     return html;
   }
 
@@ -717,7 +707,7 @@
       const ofType = s.chips.filter((c) => c.type === o.type);
       if (!E.TYPES[o.type].nodes.some((n) => s.unlocked.includes(n))) why = `${E.TYPES[o.type].name}は ${E.NODES[E.TYPES[o.type].nodes[0]].name} 以降で作れます`;
       else if (!ofType.length) why = `${E.TYPES[o.type].name}がまだありません。「開発」で作ろう`;
-      else if (E.MARKETS[o.market].qual && !ofType.some((c) => c.car && c.perf >= o.minPerf)) why = ofType.some((c) => c.perf >= o.minPerf) ? '車載認定（AEC-Q100）済みのチップが必要' : `性能が足りません（手持ち最高 ${Math.max(...ofType.map((c) => c.perf))}）`;
+      else if (E.MARKETS[o.market].qual && !ofType.some((c) => c.car && c.perf >= o.minPerf)) why = ofType.some((c) => c.perf >= o.minPerf) ? '車載認定済みのチップが必要（「開発」で認定を受けよう）' : `性能が足りません（手持ち最高 ${Math.max(...ofType.map((c) => c.perf))}）`;
       else why = `性能が足りません（手持ち最高 ${Math.max(...ofType.map((c) => c.perf))}）`;
       return { chip: null, why };
     }
@@ -729,7 +719,7 @@
   function ordersSheet() {
     let html = seg('orders', [['offers', `商談 ${s.offers.length}件`], ['contracts', `契約中 ${s.contracts.length}件`]]);
     if (ui.orders === 'offers') {
-      html += `<p class="lead">商談は約60日で締め切られます。自社チップは${term('designwin', 'デザインウィン')}、受託は相手の設計で作るだけ。能力を超えて受けると、納品が足りず評判が下がります。</p>`;
+      html += '<p class="lead">商談は約60日で締め切り。自社チップは条件の性能を満たすチップ、受託はその世代のラインが必要です。作れる量を超えて受けると、納品が足りず評判が下がります。</p>';
       if (!s.offers.length) html += '<p class="note">いまは商談がありません。営業がいると増えます。</p>';
       const doable = (o) => (o.kind === 'own' ? !!E.bestChip(s, o) : s.lines.some((l) => l.node === o.node));
       for (const o of s.offers.slice().sort((a, b) => doable(b) - doable(a) || E.monthlyValue(b) - E.monthlyValue(a))) {
@@ -763,9 +753,8 @@
           capNote = `<p class="note">${E.NODES[node].name} の空き：月 ${num(Math.max(0, free))}枚 ${enough ? '✓' : half ? '（半量なら入る）' : '（足りない）'}・初回納品 ${monthEnd(fd)}</p>`;
         }
         html += `<div class="item"><div class="head"><img class="px icon" alt="" src="${icon(o.kind === 'own' ? 'chip' : 'wafer')}"><div class="grow"><div class="name">${esc(o.customer)}</div></div></div>${body}${capNote}
-          <div class="actions">${btn('受ける', 'accept', { id: o.id }, { disabled: !can })}${btn('半量で受ける', 'acceptHalf', { id: o.id }, { cls: 'sub', disabled: !can, small: '二社購買' })}</div></div>`;
+          <div class="actions">${btn('受ける', 'accept', { id: o.id }, { disabled: !can })}${btn('半量で受ける', 'acceptHalf', { id: o.id }, { cls: 'sub', disabled: !can, small: '量も売上も半分' })}</div></div>`;
       }
-      html += real(`車のチップは AEC-Q100 の試験に合格しないと使ってもらえず（${term('aec', '車載認定')}）、品薄のときは前払いで生産枠を押さえる長期契約も（${term('lta', '長期契約')}）。`);
     } else {
       html += '<p class="lead">契約は月末にまとめて納品します。初回は「製造期間＋1か月分」が揃う月末から。</p>';
       if (!s.contracts.length) html += '<p class="note">契約はまだありません。</p>';
@@ -780,7 +769,6 @@
           <div class="tags">${tag(started ? `残り ${c.monthsLeft}か月` : `初回納品 ${monthEnd(c.firstDue)}`)}${tag(`月 ${money(E.monthlyValue(c))}`, 'good')}${tag(`在庫 ${c.kind === 'own' ? `${c.inv.toFixed(1)}万個` : `${num(c.inv)}枚`}`)}${tag(`仕掛り ${num(inPipe)}枚`)}${tag(`月 ${num(perMonth)}枚 必要`)}${c.short ? tag(`不足 ${c.short}回`, 'bad') : ''}${c.half ? tag('半量', 'blue') : ''}</div>
           <div class="actions">${btn('解約する', 'cancel', { id: c.id }, { cls: 'sub', small: `違約金 ${money(penalty)}・評判 −10` })}</div></div>`;
       }
-      html += real(`在庫調整の時期には、顧客が発注を減らすことがあります（${term('cycleMarket', 'シリコンサイクル')}）。`);
     }
     return html;
   }
@@ -789,7 +777,7 @@
   function investSheet() {
     let html = seg('invest', [['lines', 'ライン・建屋'], ['nodes', '世代'], ['fac', '設備']]);
     if (ui.invest === 'lines') {
-      html += `<p class="lead">ライン1本＝月1,000枚。装置は5年（60か月）で${term('depr', '減価償却')}。動くまで工事に数か月かかります。</p>`;
+      html += '<p class="lead">ライン1本で月1,000枚。代金は5年に分けて費用になります（減価償却）。動き出すまで工事に数か月かかります。</p>';
       for (const b of E.BUILDING_ORDER) {
         const B = E.BUILDINGS[b];
         if (!s.buildings.includes(b)) {
@@ -812,19 +800,21 @@
         const nodes = s.unlocked.filter((n) => E.NODES[n].building === b);
         html += `<div class="actions">${nodes.map((n) => btn(`${E.NODES[n].name} ラインを増やす`, 'buyLine', { node: n }, { disabled: lines.length >= B.slots || s.cash < E.NODES[n].line, small: `${money(E.NODES[n].line)}・${E.lineLead(n) / 30}か月で稼働` })).join('')}</div>`;
       }
-      html += real(`JASM 熊本第1工場は月5.5万枚で約86億ドルの計画（月1,000枚あたり約1.56億ドル）。古いラインは作り替えて使うことも（${term('capex', '工場への投資額')}・${term('convert', '古いラインの使い道')}）。`);
     } else if (ui.invest === 'nodes') {
-      html += `<p class="lead">新しい世代を立ち上げると、性能の高いチップを小さく作れます。費用は露光装置と工程開発。プロセス技術者が進めます。</p>`;
+      html += '<p class="lead">新しい世代を立ち上げると、性能の高いチップを小さく作れます（1枚から多く取れる）。プロセス技術者が進めます。</p>';
       E.NODES.forEach((n, i) => {
         const on = s.unlocked.includes(i);
         const busy = s.bringUp && s.bringUp.node === i;
         const next = !on && s.unlocked.includes(i - 1);
         const cost = E.bringUpCost(s, i);
         const b = E.BUILDINGS[n.building];
+        const fresh = E.TYPE_KEYS.filter((k) => E.TYPES[k].nodes[0] === i).map((k) => E.TYPES[k].short);
+        const devCosts = E.TYPE_KEYS.filter((k) => E.TYPES[k].nodes.includes(i)).map((k) => Math.max(0.05, n.design * E.TYPES[k].share));
+        const devLo = Math.min(...devCosts);
+        const devHi = Math.max(...devCosts);
         let foot = '';
         if (on) {
-          const d0 = E.d0Of(s, i);
-          foot = `<p class="note">欠陥密度 D0 ${d0.toFixed(2)}/cm²（1cm² のチップで歩留まり ${pct(Math.exp(-d0))}）・製造期間 ${E.cycleDays(s, i)}日</p>`;
+          foot = `<p class="note">歩留まり ${pct(Math.exp(-E.d0Of(s, i)))}（1cm² のチップ）</p>`;
         } else if (busy) {
           foot = `<p class="note">立ち上げ中</p><div class="progress"><i style="width:${pct(Math.min(1, s.bringUp.work / s.bringUp.need))}"></i></div>`;
         } else if (next) {
@@ -833,10 +823,9 @@
           foot = `<div class="actions">${btn('立ち上げる', 'bringUp', { node: i }, { disabled: !!s.bringUp || needB || s.cash < cost, small: needB ? `${esc(b.name)}が必要` : `${money(cost)}${grant ? '（補助金で1/3引き）' : ''}` })}</div>`;
         }
         html += `<div class="item"><div class="name">${n.name} ${on ? tag('立ち上げ済み', 'good') : busy ? tag('立ち上げ中', 'blue') : ''}</div>
-          <div class="sub">${n.wafer}mm・${esc(n.fet)}・${esc(n.litho)}・マスク約${n.masks}層・現実の量産 ${n.year}年ごろ</div>
-          <div class="tags">${tag(`受託単価 1枚 ${n.price}万円`)}${tag(`ライン ${money(n.line)}`)}${tag(`SoC 設計費 ${money(n.design)}`)}${!on && !busy ? tag(`立ち上げ ${money(n.bringUp)}`) : ''}</div>${foot}</div>`;
+          <div class="sub">${esc(b.name)}・製造 約${E.cycleDays(s, i)}日${fresh.length ? `・新しく作れる：${esc(fresh.join('・'))}` : ''}</div>
+          <div class="tags">${tag(`受託単価 1枚 ${n.price}万円`)}${tag(`ライン ${money(n.line)}`)}${tag(`開発費 ${devLo === devHi ? money(devLo) : `${money(devLo)}〜${money(devHi)}`}`)}${!on && !busy ? tag(`立ち上げ ${money(n.bringUp)}`) : ''}</div>${foot}</div>`;
       });
-      html += real(`TSMC は 28nm を2011年、7nm を2018年、3nm を2022年に量産。7nm から EUV が入りました（${term('node', 'ノード')}・${term('euv', 'EUV')}・${term('transistor', 'FinFET')}・${term('waferprice', 'ウェーハの値段')}）。立ち上げ費はゲームの工場の規模に合わせて小さくしています（${term('simplify', '簡単にしたところ')}）。`);
     } else {
       html += '<p class="lead">工場と人を助ける設備です。</p>';
       for (const [k, f] of Object.entries(E.FACILITIES)) {
@@ -845,7 +834,6 @@
         html += `<div class="item"><div class="name">${esc(f.name)} ${tag(`${lv}/${f.max}`)}</div><div class="sub">${esc(f.text)}</div>
           <div class="actions">${btn(lv ? '増やす' : '導入する', 'facility', { kind: k }, { disabled: lv >= f.max || s.cash < price, small: lv >= f.max ? '最大' : money(price) })}</div></div>`;
       }
-      html += real(`ウェーハは25枚ずつ FOUP に入れて天井のレールで運ぶ（${term('cycle', '稼働率と待ち時間')}）。TSMC は2019年に1日約15.6万トンの水を使った（${term('water', '水と電気')}）。`);
     }
     return html;
   }
@@ -871,15 +859,14 @@
   }
 
   function bizSheet() {
-    let html = seg('biz', [['pl', '損益'], ['cash', 'お金'], ['notes', '業界ノート']]);
+    let html = seg('biz', [['pl', '損益'], ['cash', 'お金']]);
     const h = s.history;
-    if (ui.biz === 'pl') {
+    if (ui.biz !== 'cash') {
       if (!h.length) return `${html}<p class="note">最初の月末に損益が出ます。</p>`;
       html += `<h4>先月（${E.dateOf(h[h.length - 1].month * E.MONTH).month}月）</h4>${plTable(h.slice(-1))}`;
       html += '<h4>売上（棒）と営業利益（線）の推移</h4><canvas class="chart" id="chart" width="440" height="140"></canvas>';
       if (h.length >= 2) html += `<h4>直近 ${Math.min(12, h.length)}か月の合計</h4>${plTable(h.slice(-12))}`;
-      html += real(`TSMC の売上原価のうち約半分は減価償却費（2023年 49.9％）。装置は5年で償却するので、古いラインほど安く作れます（${term('depr', '減価償却')}・${term('margin', '利益率と好不況')}）。`);
-    } else if (ui.biz === 'cash') {
+    } else {
       const r = h[h.length - 1];
       const limit = E.loanLimit(s);
       html += `<table class="ledger"><tr><th>資金</th><td class="${s.cash < 0 ? 'minus' : ''}">${money(s.cash)}</td></tr><tr><th>借入</th><td>${money(s.debt)}（年1.5％）</td></tr><tr><th>借入の上限</th><td>${money(limit)}</td></tr></table>`;
@@ -893,17 +880,20 @@
       html += `<div class="actions">${steps.map((v) => btn(`${money(v)}借りる`, 'borrow', { v }, { cls: 'blue' })).join('')}${room > 0 && !steps.includes(Math.floor(room)) ? btn('上限まで借りる', 'borrow', { v: Math.floor(room * 10) / 10 }, { cls: 'blue', small: money(room) }) : ''}</div>`;
       html += `<div class="actions">${s.debt > 0 ? [10, 50, 200].filter((v) => v < s.debt).map((v) => btn(`${money(v)}返す`, 'repay', { v }, { cls: 'sub', disabled: s.cash < v })).join('') + btn('全額返す', 'repay', { v: s.debt }, { cls: 'sub', disabled: s.cash < s.debt, small: money(s.debt) }) : ''}</div>`;
       html += '<p class="note">月末の資金が3か月続けてマイナスだと倒産。借入の上限は、直近12か月の売上と、まだ償却していない設備の価値で決まります。</p>';
-      html += real(`工場はお金を先に払い、売上はあとから。設備投資は売上の3〜5割に達することも（TSMC 2023年 43.9％）。各国は${term('subsidy', '補助金')}で工場を呼び込んでいます。`);
-    } else {
-      html += '<p class="lead">ゲームの仕組みと、実際の半導体業界のくらべっこ。数字には出典と年をつけています（推計・予測・計画はそう書いています）。</p>';
-      let cat = '';
-      for (const n of N.NOTES) {
-        if (n.cat !== cat) {
-          cat = n.cat;
-          html += `<h4>${esc(cat)}</h4>`;
-        }
-        html += `<details class="item note-item" ${ui.noteOpen === n.key ? 'open' : ''} data-key="${n.key}"><summary><b>${esc(n.title)}</b><br><span class="sub">${esc(n.short)}</span></summary>${noteHtml(n, false)}</details>`;
+    }
+    return html;
+  }
+
+  // Opened only from the menu (or the title screen). Closing it goes straight back to the game.
+  function notesSheet() {
+    let html = '<p class="lead">実際の半導体業界の話と、ゲームで簡単にしたところ。数字には出典と年をつけています（推計・予測・計画はそう書いています）。読んでいる間は時間が止まります。</p>';
+    let cat = '';
+    for (const n of N.NOTES) {
+      if (n.cat !== cat) {
+        cat = n.cat;
+        html += `<h4>${esc(cat)}</h4>`;
       }
+      html += `<details class="item note-item" ${ui.noteOpen === n.key ? 'open' : ''} data-key="${n.key}"><summary><b>${esc(n.title)}</b><br><span class="sub">${esc(n.short)}</span></summary>${noteHtml(n)}</details>`;
     }
     return html;
   }
@@ -979,10 +969,12 @@
         }
         return;
       }
-      case 'note':
+      case 'market': {
         sfx('tap');
-        showNote(el.dataset.key);
+        const effect = { boom: '商談が多く、値段も高め', normal: '商談も値段もふつう', slump: '商談が減り、値段も下がる。契約の量を減らされることも' }[s.market.phase];
+        toast(`${E.PHASES[s.market.phase].name}：${effect}。↑の用途は注文が増えています`);
         return;
+      }
       case 'seg':
         sfx('tap');
         ui[el.dataset.key] = el.dataset.v;
@@ -1129,7 +1121,7 @@
           <li>「<b>開発</b>」で自社チップを作ると、もっと稼げる</li>
           <li>「<b>社員</b>」で仲間を増やして育てよう</li>
         </ol>
-        <p class="note">下のボタンで画面を開いている間は時間が止まります。数字の多くは実際の業界データが元です（「経営」→「業界ノート」）。</p>`,
+        <p class="note">下のボタンで画面を開いている間は時間が止まります。</p>`,
       buttons: [{ label: 'はじめる', sound: 'fanfare' }],
     });
     saveGame();
@@ -1194,7 +1186,7 @@
       title: 'メニュー',
       html: `<p class="note">${dateText(s.day)}・データはこの端末に自動で保存されます。</p>`,
       buttons: [
-        { label: '業界ノート', cls: 'blue', act: () => { ui.biz = 'notes'; openSheet('biz'); } },
+        { label: '業界ノート<small>実際の半導体業界の話と出典</small>', cls: 'blue', act: () => openSheet('notes') },
         { label: 'あそびかた', cls: 'sub', act: () => showHowto() },
         { label: '保存してタイトルへ', cls: 'sub', act: () => toTitle() },
         { label: 'はじめからやり直す', cls: 'sub', act: () => confirmRestart() },
@@ -1255,6 +1247,7 @@
       sfx('tap');
     });
     $('menuBtn').addEventListener('click', openMenu);
+    $('notesBtn').addEventListener('click', () => { sfx('tab'); openSheet('notes'); });
     $('stCash').addEventListener('click', () => { sfx('tab'); ui.biz = 'cash'; openSheet('biz'); });
     $('stRep').addEventListener('click', () => {
       sfx('tap');
