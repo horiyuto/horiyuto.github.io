@@ -1,0 +1,27 @@
+{
+  "model": "PRO-800",
+  "mode": "new",
+  "name": "Arp Pluck",
+  "part": "Ableton デモ：Am–F–C–G 4小節、8分のアルペジオ",
+  "values": {
+    "oscASaw": "ON",
+    "oscAPulse": "ON",
+    "oscAPw": 3.5,
+    "oscALevel": 6,
+    "oscBSaw": "ON",
+    "oscBLevel": 4.5,
+    "oscBFine": 0.4,
+    "cutoff": 3.2,
+    "resonance": 3.5,
+    "filterEnvAmount": 3.5,
+    "keyTrack": "1/2",
+    "filterAttack": 0,
+    "filterDecay": 3,
+    "filterSustain": 0.5,
+    "filterRelease": 2.5,
+    "ampAttack": 0,
+    "ampDecay": 4,
+    "ampSustain": 1.5,
+    "ampRelease": 2.8
+  }
+}
