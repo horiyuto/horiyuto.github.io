@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#18191a">
+<title>minilogue xd · Panel Editor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23222'/%3E%3Cpath d='M8 8 8 2' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");--ink:#f1ede4;--dim:#9f9a91;--amber:#ffad66;--ref:#6fe3d6;--print:#dadcdd;--mono:Consolas,"SFMono-Regular",Menlo,monospace;--din:Bahnschrift,"DIN Alternate","DIN Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.5 "Segoe UI","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;background:#18191a}
+main{max-width:1720px;margin:auto;padding:6px clamp(4px,1.4vw,24px) 0}
+button,select,input{font:inherit;color:inherit}
+button,select{border:1px solid #ffffff2b;background:linear-gradient(#3a3b3c,#292a2b);border-radius:7px;padding:6px 11px;cursor:pointer;box-shadow:0 1px 2px #0006;touch-action:manipulation}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:#d8d0c2}
+button:disabled,select:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+input[type=text],input[type=number],input[type=search]{background:#151617;border:1px solid #ffffff2b;border-radius:7px;padding:6px 9px}
+:focus-visible{outline:2px solid var(--ref);outline-offset:2px}
+option{background:#232323}
+[hidden]{display:none!important}
+.amber{color:var(--amber)}.aqua{color:var(--ref)}
+
+/* thin strip outside the panel: everything the instrument itself does not have */
+.strip{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 auto 6px;min-height:32px}
+.tools{display:flex;flex-wrap:wrap;gap:4px}
+.tools button{min-width:32px;height:30px;padding:0 7px;font-size:15px;line-height:1;border-radius:6px}
+.tools .sep{width:1px;background:#ffffff1f;margin:4px 2px}
+#connect{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:#77736c;box-shadow:inset 0 1px 1px #0007}
+.online .led{background:#21b979;box-shadow:0 0 6px #2fd08b}
+.online.blink .led{background:#c4ffe0;box-shadow:0 0 10px #8fffc8}
+.badge{font:700 10.5px/1 var(--mono);padding:2px 5px;border-radius:9px;background:var(--amber);color:#1b1a18;margin-left:4px;vertical-align:1px}
+.badge:empty{display:none}
+#progInfo{display:none;font:600 12.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{flex:1 1 220px;min-width:0;margin:0;font-size:12.5px;color:#d8d2c6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+#status.error{color:#ff9c80}
+
+/* the instrument: 1000 × 609 panel units, scaled to the width */
+.unit{position:relative;container-type:inline-size;width:100%;aspect-ratio:1000/609;margin:0 auto;--u:.1cqw;border-radius:1.3%/2.1%;box-shadow:0 16px 36px #000c,0 2px 4px #000a;font-family:var(--din);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+@media (min-width:900px) and (min-height:560px){.unit{width:min(100%,calc((100svh - 104px)*1000/609))}}
+.art{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform}
+.art text{fill:#d3d5d4;font-family:var(--din);font-weight:600;dominant-baseline:central;font-size:5.9px;letter-spacing:.12px}
+.art .h{font-size:8.4px;letter-spacing:.3px}
+.art .s{font-size:4.3px;letter-spacing:.05px}
+.art .sm{font-size:4.5px}
+.art .t{font-size:3.6px;font-weight:500;opacity:.8}
+.art .b{font-size:18.5px;font-weight:600;letter-spacing:-.1px;fill:#e3e4e5}
+.art .sub{font-size:5.1px;font-weight:500;letter-spacing:.42px}
+.art .rule,.art .ln{stroke:#9fa1a1;stroke-width:.7;fill:none;opacity:.8}
+.art .ic{stroke:#d3d5d4;stroke-width:.75;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.layer{position:absolute;inset:0;pointer-events:none}
+.unit .layer>*{pointer-events:auto}
+.unit :where(button){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.unit button:focus-visible{outline:1px solid var(--ref);outline-offset:1px}
+
+.cell{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:0;height:0}
+/* knobs: black, no scale, light pointer line */
+.dial{position:absolute;--s:calc(var(--r)*3.4*var(--u));width:var(--s);height:var(--s);left:calc(var(--s)/-2);top:calc(var(--s)/-2);border-radius:50%;cursor:ns-resize;touch-action:pan-y;outline-offset:-18%}
+.face,.ptr,.refw{position:absolute;inset:20.6%;border-radius:50%;pointer-events:none}
+.face{background:radial-gradient(circle,#0000 0 80%,#ffffff0b 86%,#0000 92%),radial-gradient(110% 80% at 36% 14%,#ffffff0c 0,#0000 60%),var(--grain) 0 0/calc(9*var(--u)),linear-gradient(176deg,#2f3234 0,#27292b 45%,#212324 100%);background-blend-mode:normal,normal,soft-light,normal;box-shadow:inset 0 0 0 calc(.45*var(--u)) #161819,inset 0 calc(.75*var(--u)) calc(.5*var(--u)) #ffffff1a,inset 0 calc(-.8*var(--u)) calc(.9*var(--u)) #0006,0 calc(.8*var(--u)) 0 calc(.2*var(--u)) #1b1d1e,0 calc(1.7*var(--u)) 0 calc(.12*var(--u)) #111213,0 calc(2.1*var(--u)) calc(1*var(--u)) #000b,calc(.4*var(--u)) calc(3.4*var(--u)) calc(4.6*var(--u)) #0009}
+.ptr{transform:rotate(var(--angle,0deg));transition:transform .1s ease-out}
+.ptr::before{content:"";position:absolute;left:47.2%;width:5.6%;top:5%;height:40%;border-radius:calc(.5*var(--u));background:linear-gradient(90deg,#8d9092,#b7babb 50%,#8a8d8f);box-shadow:0 0 0 calc(.12*var(--u)) #0007}
+.refw{inset:13%;display:none;transform:rotate(var(--ref,0deg))}
+.refw::before{content:"";position:absolute;left:50%;top:0;width:calc(1.8*var(--u));height:calc(1.8*var(--u));transform:translate(-50%,-50%);border-radius:50%;background:var(--ref);box-shadow:0 0 calc(1*var(--u)) var(--ref)}
+.dirty .refw{display:block}
+.dirty .ptr::before{background:var(--amber)}
+.moving .ptr{transition:none}
+.selected>.dial::after{content:"";position:absolute;inset:16.5%;border-radius:50%;box-shadow:0 0 0 calc(.55*var(--u)) #ffffff55;pointer-events:none}
+.static .dial{cursor:default}
+.k-enc .face{background:radial-gradient(circle,#0000 0 80%,#ffffff0c 86%,#0000 92%),repeating-conic-gradient(#ffffff06 0 2deg,#0000 2deg 4deg),var(--grain) 0 0/calc(9*var(--u)),linear-gradient(176deg,#323537 0,#2a2c2e 50%,#232526 100%);background-blend-mode:normal,normal,soft-light,normal}
+.prog .dial{cursor:ew-resize}
+.prog .face{transform:rotate(var(--angle,0deg));transition:transform .1s}
+.prog button{position:absolute;top:0;bottom:0;width:50%;border-radius:0}
+#prev{left:0}#next{right:0}
+.val{display:none;position:absolute;left:0;top:calc(19*var(--u));transform:translateX(-50%);z-index:4;padding:1px 5px;border-radius:4px;background:#000d;color:#fff;font:600 11px/1.3 var(--mono);white-space:nowrap;pointer-events:none}
+.moving .val{display:block}
+
+/* levers: black slot, silver bat with a round tip */
+.slot{position:absolute;width:calc(12.6*var(--u));height:calc(39*var(--u));left:calc(-6.3*var(--u));top:calc(-19.5*var(--u));border-radius:calc(6.3*var(--u));background:var(--grain) 0 0/calc(8*var(--u)),linear-gradient(90deg,#060606,#19191a 45%,#0c0c0c);background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 calc(.45*var(--u)) #000,inset 0 calc(1.6*var(--u)) calc(1.8*var(--u)) #000e,inset 0 calc(-.6*var(--u)) calc(.5*var(--u)) #ffffff10,0 calc(.55*var(--u)) 0 #ffffff17,0 calc(-.35*var(--u)) 0 #0005;pointer-events:none}
+.shaft{position:absolute;left:calc(50% - 2.3*var(--u));width:calc(4.6*var(--u));top:50%;height:calc(13*var(--u));border-radius:calc(2.3*var(--u));background:linear-gradient(90deg,#3f4346,#9ea3a6 22%,#e2e5e7 42%,#8d9295 62%,#c4c8cb 80%,#4a4e51);box-shadow:0 calc(.8*var(--u)) calc(1*var(--u)) #000a;transform-origin:50% 0;transform:scaleY(var(--p,0));transition:transform .12s}
+.tip{position:absolute;left:50%;top:50%;width:calc(8.8*var(--u));height:calc(10.2*var(--u));margin:calc(-5.1*var(--u)) 0 0 calc(-4.4*var(--u));border-radius:46%/42%;background:radial-gradient(46% 26% at 48% 26%,#fff,#fff0),radial-gradient(70% 34% at 50% 92%,#0000004d,#0000),linear-gradient(90deg,#6f7477 0,#c9cdd0 15%,#f3f5f6 34%,#e2e5e7 52%,#b4b9bc 70%,#dde0e2 84%,#7a7f82 100%);box-shadow:inset 0 0 0 calc(.25*var(--u)) #0000004d,0 calc(1.1*var(--u)) calc(.5*var(--u)) #0009,calc(.3*var(--u)) calc(2.2*var(--u)) calc(2.2*var(--u)) #0008;transform:translateY(calc(var(--p,0)*13*var(--u)));transition:transform .12s}
+.up{--p:-1!important}.down{--p:1!important}
+.h .slot{transform:rotate(90deg)}
+.h.up{--p:1!important}.h.down{--p:-1!important}
+.dirty .tip{background:radial-gradient(42% 22% at 50% 24%,#fff8f0f2,#fff0),linear-gradient(90deg,#7a4a24 0,#d9955a 18%,#ffd7b0 36%,#f0b07a 50%,#b06a32 66%,#f2c095 82%,#80502a 100%)}
+.rmark{display:none;position:absolute;left:calc(-9.2*var(--u));top:0;width:calc(1.8*var(--u));height:calc(1.8*var(--u));margin:calc(-.9*var(--u));border-radius:50%;background:var(--ref);transform:translateY(calc(var(--rp,0)*13*var(--u)));pointer-events:none}
+.k-lever.dirty .rmark,.k-fxon.dirty .rmark{display:block}
+.zones{position:absolute;display:flex;flex-direction:column;width:calc(22*var(--u));height:calc(46*var(--u));left:calc(-11*var(--u));top:calc(-23*var(--u))}
+.zones button{flex:1;min-height:0}
+.h .zones{flex-direction:row;width:calc(46*var(--u));height:calc(18*var(--u));left:calc(-23*var(--u));top:calc(-9*var(--u))}
+.selected .slot{box-shadow:inset 0 0 0 calc(.5*var(--u)) #000,0 0 0 calc(.6*var(--u)) #ffffff4a}
+.lamp{position:absolute;left:calc(var(--dx)*var(--u));top:calc(var(--dy)*var(--u));width:calc(8.6*var(--u));height:calc(8.6*var(--u));margin:calc(-4.3*var(--u));border-radius:50%;background:radial-gradient(circle at 44% 36%,#ffffff2e 0 9%,#0000 16%),radial-gradient(circle,#2b2c2e 0 30%,#1b1c1d 40%,#0d0d0e 47%,#3f4042 54%,#2a2b2c 62%,#0000 66%)}
+.lamp.on{background:radial-gradient(circle at 44% 36%,#fff 0 8%,#fff0 15%),radial-gradient(circle,#fbfcff 0 16%,#e6ebf5 28%,#aab1be 40%,#3f4248 49%,#4a4b4d 55%,#2a2b2c 62%,#0000 66%);box-shadow:0 0 calc(1.6*var(--u)) #eef2ff66,0 0 calc(4.5*var(--u)) #dfe6ff24}
+.dirty .lamp.on{background:radial-gradient(circle at 44% 36%,#fff 0 8%,#fff0 15%),radial-gradient(circle,#fff4e8 0 16%,#ffc58f 30%,#d98642 42%,#4a3a2c 50%,#4a4b4d 55%,#2a2b2c 62%,#0000 66%)}
+.lamp.ref{box-shadow:0 0 0 calc(.7*var(--u)) var(--ref)}
+.lamp.blink{animation:blink .9s steps(1) infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* displays */
+.oled{position:absolute;left:calc(787.5*var(--u));top:calc(131.6*var(--u));width:calc(63.2*var(--u));height:calc(35.2*var(--u));padding:calc(2.2*var(--u)) calc(2.8*var(--u));background:#020203;color:#e4ebf7;font-family:var(--mono);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;text-shadow:0 0 calc(.5*var(--u)) #bcd7ff55;box-shadow:inset 0 0 calc(1.6*var(--u)) #000}
+.oled::after,.mdisp::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(162deg,#ffffff12 0,#ffffff05 38%,#0000 39%),linear-gradient(#0000 70%,#ffffff06)}
+.oled .o1{display:flex;justify-content:space-between;align-items:center;font-size:calc(4.5*var(--u));line-height:1;opacity:.85}
+.oled .chip{font-size:calc(3.6*var(--u));letter-spacing:calc(.25*var(--u));color:var(--amber);text-shadow:none}
+.oled .o2{font-size:calc(7*var(--u));font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden}
+.oled .o3{font-size:calc(4.3*var(--u));line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.45;transition:opacity .3s}
+.oled .o3 b{font-weight:700}
+.oled.msg .o3{opacity:1}
+.oled.dirtyname .o2{color:var(--amber)}
+.oled select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.mdisp{position:absolute;left:calc(234.8*var(--u));top:calc(199*var(--u));width:calc(62.5*var(--u));height:calc(13.3*var(--u));display:flex;align-items:center;justify-content:center;background:#020203;font:700 calc(7.4*var(--u))/1 var(--mono);letter-spacing:calc(.5*var(--u));color:#d9e0f5;text-shadow:0 0 calc(.9*var(--u)) #7f9cff99;box-shadow:inset 0 0 calc(1.4*var(--u)) #000;white-space:nowrap;overflow:hidden}
+.mdisp.dirty{color:#ffd9b5;text-shadow:0 0 calc(1.4*var(--u)) #ff9a4a}
+
+/* buttons */
+.stepbtn,.hwbtn{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(25.6*var(--u));height:calc(13.6*var(--u));margin:calc(-6.8*var(--u)) 0 0 calc(-12.8*var(--u));border-radius:calc(1.3*var(--u));background:var(--grain) 0 0/calc(8*var(--u)),linear-gradient(#404245,#333538 55%,#2b2d2f);background-blend-mode:soft-light,normal;box-shadow:inset 0 0 0 calc(.45*var(--u)) #000,inset 0 calc(.7*var(--u)) calc(.3*var(--u)) #ffffff17,inset 0 calc(-.9*var(--u)) calc(.6*var(--u)) #0006,0 calc(.7*var(--u)) calc(.8*var(--u)) #0009}
+.stepbtn.on,.hwbtn.lit{background:var(--grain) 0 0/calc(7*var(--u)),radial-gradient(ellipse 66% 62% at 50% 46%,#f3f5fb 0,#dde2ef 38%,#b3bacb 72%,#868c9c 100%);background-blend-mode:multiply,normal;box-shadow:inset 0 0 0 calc(.45*var(--u)) #000,inset 0 0 0 calc(2*var(--u)) #2c2e33,inset 0 calc(-1.2*var(--u)) calc(1*var(--u)) #0004,0 calc(.7*var(--u)) calc(.8*var(--u)) #0009,0 0 calc(2.4*var(--u)) #dfe5ff26}
+.hwbtn:active{filter:brightness(1.4)}
+
+/* joystick, keyboard */
+.joy{position:absolute;left:calc(70.2*var(--u));top:calc(237.4*var(--u));width:calc(51*var(--u));height:calc(51*var(--u));border-radius:50%;background:radial-gradient(circle at 50% 34%,#ffffff0d,#0000 55%),repeating-radial-gradient(circle,#131415 0 calc(1.2*var(--u)),#1e1f20 calc(1.9*var(--u)),#131415 calc(2.6*var(--u))),#141516;background-blend-mode:normal,normal;box-shadow:inset 0 0 0 calc(.6*var(--u)) #000,inset 0 calc(2*var(--u)) calc(3*var(--u)) #000c,0 calc(.6*var(--u)) 0 #ffffff12;touch-action:none;cursor:grab}
+.joy.held{cursor:grabbing}
+.stick{position:absolute;left:50%;top:50%;width:calc(16*var(--u));height:calc(16*var(--u));margin:calc(-8*var(--u));border-radius:50%;background:radial-gradient(circle at 44% 34%,#ffffff26 0,#fff0 28%),repeating-conic-gradient(#ffffff08 0 3deg,#0000 3deg 6deg),radial-gradient(circle,#3c3f41 0 45%,#2a2c2e 70%,#161718 100%);box-shadow:inset 0 0 0 calc(.4*var(--u)) #0008,0 calc(1.2*var(--u)) calc(.8*var(--u)) #000a,calc(.4*var(--u)) calc(3*var(--u)) calc(3.4*var(--u)) #000b;transform:translate(calc(var(--jx,0)*12*var(--u)),calc(var(--jy,0)*12*var(--u)));transition:transform .15s;pointer-events:none}
+.joy.held .stick{transition:none}
+.keys{position:absolute;left:calc(64*var(--u));top:calc(344.5*var(--u));width:calc(872*var(--u));height:calc(233*var(--u));touch-action:pan-y;cursor:pointer}
+.keys::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(8*var(--u));z-index:2;pointer-events:none;background:linear-gradient(#000d,#0005 35%,#0000)}
+.kw{position:absolute;top:0;bottom:0;left:calc(var(--i)*39.636*var(--u));width:calc(39.636*var(--u));border-right:max(1px,calc(.8*var(--u))) solid #7d7d7a;border-radius:0 0 calc(1.8*var(--u)) calc(1.8*var(--u));background:var(--grain) 0 0/calc(10*var(--u)),linear-gradient(90deg,#ffffff8c,#fff0 12%,#fff0 86%,#0000000d),linear-gradient(#dcdbd6 0,#f1f0ec 6%,#f6f5f1 50%,#f2f1ed 86%,#e1e0db 95%,#c3c2bd 100%);background-blend-mode:soft-light,normal,normal;box-shadow:inset 0 calc(-.6*var(--u)) 0 #a9a8a3}
+.kb{position:absolute;top:0;height:64%;z-index:1;left:calc(var(--i)*39.636*var(--u) - 11.4*var(--u));width:calc(22.8*var(--u));border-radius:0 0 calc(1.4*var(--u)) calc(1.4*var(--u));background:linear-gradient(#0000 88%,#3a3c3e 90%,#262829 96%,#141515),linear-gradient(90deg,#070707 0,#2a2b2c 9%,#161718 20%,#111212 80%,#242526 91%,#060606 100%);box-shadow:inset 0 calc(-.4*var(--u)) 0 #4a4c4e,calc(.5*var(--u)) calc(1.4*var(--u)) calc(.8*var(--u)) #0009,calc(.9*var(--u)) calc(3.4*var(--u)) calc(3.6*var(--u)) #0007}
+.kw.down{background:linear-gradient(#c9c8c3,#e2e1dc 10%,#e9e8e3 86%,#d0cfca)}
+.kb.down{background:linear-gradient(90deg,#1e1f20,#3e4143 40%,#1e1f20);box-shadow:inset 0 calc(-1*var(--u)) 0 #4a4c4e,calc(.3*var(--u)) calc(.8*var(--u)) calc(.6*var(--u)) #0009}
+
+/* EDIT MODE: program parameters that have no knob */
+.more{max-width:1720px;margin:10px auto 0;padding:10px 14px 12px;border-radius:10px;background:#2a2b2d;border:1px solid #ffffff17}
+.mhead{display:flex;align-items:center;gap:10px}
+.mhead b{font:600 13px var(--din);letter-spacing:.1em;color:var(--print)}
+.mhead input{flex:0 1 220px;font:700 15px var(--mono)}
+.mhead .close{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:3px 18px;margin-top:6px}
+.grid h4{grid-column:1/-1;margin:10px 0 0;font:600 12px var(--din);letter-spacing:.12em;color:var(--dim)}
+.prow{display:grid;grid-template-columns:118px 1fr 92px;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;font-size:12px}
+.prow .lbl{font:600 12px/1.2 var(--din);color:var(--print);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .val{display:block;position:static;transform:none;background:none;padding:0;font:600 11.5px var(--mono);text-align:right;color:#c8c3b8;overflow:hidden;text-overflow:ellipsis}
+.prow input[type=range]{width:100%;accent-color:#f2a35e}
+.prow select{padding:3px 6px;font-size:12px;min-width:0}
+.prow.dirty .lbl,.prow.dirty .val{color:var(--amber)}
+.prow.selected{background:#ffffff0d}
+
+/* selected parameter: one thin line */
+.inspector{position:sticky;bottom:0;z-index:5;max-width:1720px;margin:8px auto 0;padding:6px 12px calc(6px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px 14px;background:#151617f2;border:1px solid #ffffff1c;border-bottom:0;border-radius:10px 10px 0 0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ins-name{min-width:0;flex:0 1 330px;display:flex;align-items:baseline;gap:10px;white-space:nowrap;overflow:hidden}
+#topic{font:600 14px/1.3 var(--din);letter-spacing:.04em;cursor:help}
+.meter{font:600 12.5px/1.3 var(--mono);color:#c9c4ba}
+.ins-ctl{flex:1 1 300px;min-width:0}
+.knobctl{display:flex;align-items:center;gap:8px}
+.knobctl input{flex:1;min-width:0;height:26px;accent-color:#f2a35e}
+.knobctl button{width:32px;height:28px;padding:0;font-size:17px}
+.choices{display:flex;flex-wrap:wrap;gap:4px;max-height:62px;overflow:auto}
+.choices button{padding:3px 9px;font:600 12px var(--mono)}
+.choices button[aria-pressed=true]{background:linear-gradient(#f4eadb,#dcd0bd);color:#1d1b18}
+.ins-actions button{font-size:16px;width:36px;height:30px;padding:0}
+#explain{display:none}
+
+dialog{color:var(--ink);border:1px solid #555;border-radius:14px;width:min(94vw,560px);max-height:90vh;padding:20px;background:#202123;box-shadow:0 25px 70px #000a}
+dialog.wide{width:min(96vw,820px)}
+dialog::backdrop{background:#080909bf}
+dialog h2{font-size:17px;margin:0}
+dialog h3{font-size:13.5px;margin:14px 0 0}
+dialog p,dialog li{color:#cfcac2;line-height:1.65;font-size:13.5px}
+dialog p{margin:6px 0}
+dialog ul{padding-left:18px;margin:6px 0}
+dialog label{display:block;margin:12px 0 4px;font-size:13px;color:#cfcac2}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.close{font-size:19px;padding:0 10px}
+.dactions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;align-items:center}
+.dactions button{min-width:40px;height:36px;font-size:16px}
+.primary{background:linear-gradient(#f4eadb,#dcd0bd);color:#1d1b18;font-weight:700;border-color:#fff3e0}
+.danger{background:linear-gradient(#ff8a72,#d9462d);color:#1b0c08;font-weight:700;border-color:#ffc3b3}
+.note{font-size:12px!important;color:var(--dim)!important}
+dialog a{color:var(--ref)}
+#diffList button{width:100%;display:flex;justify-content:space-between;gap:10px;margin:5px 0;text-align:left;font:12.5px var(--mono)}
+#diffList span{color:var(--amber);text-align:right}
+#libList{width:100%;height:300px;font:12.5px var(--mono);background:#151617;border:1px solid #ffffff2b;border-radius:7px;padding:4px}
+.libtop{display:flex;gap:6px;flex-wrap:wrap}
+.libtop input{flex:1 1 160px}
+.libtop select{flex:1 1 180px;min-width:0}
+#count{margin-left:auto;font:12px var(--mono);color:var(--dim)}
+#jobText,#question,#saveInfo{white-space:pre-wrap;font-family:var(--mono);font-size:13px}
+progress{width:100%;height:10px;accent-color:#f2a35e}
+.ab{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:8px;align-items:center;font:13px var(--mono)}
+.ab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mix{width:100%;margin:16px 0 4px;accent-color:#f2a35e}
+.mixends{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--dim)}
+#wave{width:100%;height:110px;background:#101113;border-radius:7px;touch-action:none;cursor:crosshair;display:block}
+.clipctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font:12.5px var(--mono)}
+.clipctl input{width:82px}
+#result{white-space:pre-wrap;font:12.5px/1.6 var(--mono);color:#d3cec5}
+.slots{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.slots input[type=number]{width:96px}
+.slots input[type=text]{flex:1 1 160px}
+
+@media (max-width:820px){
+ main{padding-inline:4px}
+ .tools button{min-width:30px;padding:0 6px}
+ #progInfo{display:block;flex:1 1 auto}
+ #status{flex-basis:100%;text-align:left;white-space:normal}
+ .inspector{flex-wrap:wrap;margin-inline:-4px;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+ .ins-name{flex:1 1 auto}
+ .ins-ctl{order:3;flex-basis:100%}
+ .prow{grid-template-columns:100px 1fr 80px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+ <header class="strip">
+  <nav class="tools" aria-label="操作">
+   <button id="connect" title="MIDI 接続"><i class="led"></i><span id="connection">MIDI</span></button>
+   <button id="read" title="本体の今の音を読む" aria-label="本体の今の音を読む" disabled>⇣</button>
+   <button id="push" title="この音を本体へ送る（保存はしない）" aria-label="この音を本体へ送る" disabled>⇡</button>
+   <button id="live" title="操作をそのまま本体へ送る" aria-label="操作をそのまま本体へ送る" aria-pressed="false" disabled>⇄</button>
+   <button id="save" title="本体に保存（確認あり）" aria-label="本体に保存" disabled>💾</button>
+   <span class="sep"></span>
+   <button id="open" title="ファイルを開く" aria-label="ファイルを開く">📂</button><input type="file" id="file" hidden accept=".syx,.mnlgxdprog,.mnlgxdlib,.mnlgxdpreset,.prog_bin">
+   <button id="export" title="ファイルに書き出す" aria-label="ファイルに書き出す">⤓</button>
+   <span class="sep"></span>
+   <button id="undo" title="元に戻す（Ctrl+Z）" aria-label="元に戻す">↶</button>
+   <button id="redo" title="やり直す（Ctrl+Y）" aria-label="やり直す">↷</button>
+   <button id="changes" title="変更一覧" aria-label="変更一覧">Δ<span class="badge" id="changeCount"></span></button>
+   <span class="sep"></span>
+   <button id="library" title="ライブラリ・バックアップ" aria-label="ライブラリ">▤</button>
+   <button id="morph" title="A/B モーフ" aria-label="A/B モーフ">◐</button>
+   <button id="match" title="音色まね（WAV/MP3 から推定）" aria-label="音色まね">〰</button>
+   <button id="helpBtn" title="使い方" aria-label="使い方">？</button>
+  </nav>
+  <span id="progInfo"></span>
+  <p id="status" role="status"></p>
+ </header>
+
+ <div class="unit" id="unit">
+  <svg class="art" id="art" viewBox="0 0 1000 609" aria-hidden="true"></svg>
+  <div class="layer" id="ctl"></div>
+  <div class="oled" id="oled" title="音色の一覧">
+   <div class="o1"><span id="oledNum"></span><span class="chip" id="source"></span></div>
+   <div class="o2" id="oledName"></div>
+   <div class="o3" id="oledMsg"></div>
+   <select id="progSel" aria-label="音色"></select>
+  </div>
+  <div class="mdisp" id="multiDisp" aria-live="polite"></div>
+  <div class="layer" id="steps" aria-hidden="true"></div>
+  <div class="layer" id="hw"></div>
+  <div class="joy" id="joy" role="application" aria-label="ジョイスティック"><i class="stick"></i></div>
+  <div class="keys" id="keys" aria-label="鍵盤"></div>
+ </div>
+
+ <section class="more" id="moreBox" hidden aria-label="EDIT MODE">
+  <div class="mhead"><b>EDIT MODE</b><input id="name" maxlength="12" spellcheck="false" aria-label="音色名" title="NAME"><button class="close" id="moreClose" aria-label="閉じる">×</button></div>
+  <div class="grid" id="more"></div>
+ </section>
+
+ <section class="inspector" id="inspector" aria-label="選択中のパラメーター">
+  <div class="ins-name"><span id="topic"></span><span class="meter"><b class="aqua" id="before"></b> → <b id="after"></b></span></div>
+  <div class="ins-ctl">
+   <div class="knobctl" id="knobCtl"><button id="minus" aria-label="1つ下げる">−</button><input type="range" id="range" aria-label="選択中の値"><button id="plus" aria-label="1つ上げる">＋</button></div>
+   <div class="choices" id="choices" hidden></div>
+  </div>
+  <div class="ins-actions"><button id="revert" title="読込時の値に戻す" aria-label="読込時の値に戻す">↺</button></div>
+  <p id="explain"></p>
+ </section>
+</main>
+
+<dialog id="midiDlg">
+ <div class="dhead"><h2>MIDI 接続</h2><button class="close" aria-label="閉じる">×</button></div>
+ <p>USB または MIDI 端子でつなぎ、🔍 を押します。xd は自動で選びます。</p>
+ <div class="dactions"><button id="ports" title="検出" aria-label="機器を検出">🔍</button><span id="found" class="note"></span></div>
+ <div id="portBox" hidden>
+  <label for="inPort">IN　本体 → 画面</label><select id="inPort"></select>
+  <label for="outPort">OUT　画面 → 本体</label><select id="outPort"></select>
+  <label for="chSel">チャンネル（見つからないとき）</label><select id="chSel"></select>
+ </div>
+ <p id="midiError" class="error" role="alert" style="color:#ff9c80"></p>
+ <div class="dactions"><button id="go" class="primary" disabled>接続して読む</button><button id="disconnect" hidden>切断</button></div>
+ <p class="note">読み込みと送信は本体の「編集中の音」だけです。保存済みの音や Global 設定は 💾 で確認するまで書き換えません。</p>
+</dialog>
+
+<dialog id="exportDlg">
+ <div class="dhead"><h2>⤓ 書き出す</h2><button class="close" aria-label="閉じる">×</button></div>
+ <div class="dactions">
+  <button id="exProg" title="KORG ライブラリアン用 1音色">.mnlgxdprog</button>
+  <button id="exSyx" title="SysEx 1音色（編集中の音として送る形式）">.syx</button>
+  <button id="exLib" title="開いている .mnlgxdlib に今の音を戻して書き出す" hidden>.mnlgxdlib</button>
+ </div>
+ <p class="note" id="exNote"></p>
+</dialog>
+
+<dialog id="diffDlg">
+ <div class="dhead"><h2>Δ 読込時から</h2><button class="close" aria-label="閉じる">×</button></div>
+ <p class="note">項目を押すとその値だけ戻します。</p>
+ <div id="diffList"></div>
+ <div class="dactions"><button id="revertAll" title="すべて戻す">↺ すべて</button></div>
+</dialog>
+
+<dialog id="saveDlg">
+ <div class="dhead"><h2>💾 本体に保存</h2><button class="close" aria-label="閉じる">×</button></div>
+ <div class="slots"><label for="slot" style="margin:0">#</label><input type="number" id="slot" min="1" max="500" value="1"><input type="text" id="saveName" maxlength="12" aria-label="名前"></div>
+ <p id="saveInfo"></p>
+ <p class="note">先に保存先の今の音をライブラリへ控え、確認してから書き込み、読み返して照合します。</p>
+ <div class="dactions"><button id="saveGo" class="primary">次へ</button></div>
+</dialog>
+
+<dialog id="libDlg" class="wide">
+ <div class="dhead"><h2>▤ ライブラリ</h2><button class="close" aria-label="閉じる">×</button></div>
+ <div class="libtop"><input type="search" id="query" placeholder="🔍" aria-label="検索"><select id="batch" aria-label="保存回"></select><label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="starOnly">★</label></div>
+ <select id="libList" size="12" aria-label="音色一覧"></select>
+ <div class="dactions">
+  <button id="libLoad" title="エディターで開く" aria-label="エディターで開く">⇩</button>
+  <button id="libOpenBatch" title="この保存回を一覧で開く" aria-label="保存回を一覧で開く">▦</button>
+  <button id="libAdd" title="今の音を追加" aria-label="今の音を追加">＋</button>
+  <button id="libStar" title="★ を付ける／外す" aria-label="お気に入り">★</button>
+  <button id="libDelete" title="削除" aria-label="削除">🗑</button>
+  <span class="sep" style="width:1px;align-self:stretch;background:#ffffff1f"></span>
+  <button id="libBackup" title="本体の全500音をバックアップ" aria-label="全音色をバックアップ">⇊ 500</button>
+  <button id="libRestore" title="この音を元の番号に保存（確認あり）" aria-label="本体に戻す">↺💾</button>
+  <button id="libImport" title="ファイルから追加" aria-label="ファイルから追加">📥</button><input type="file" id="libFile" hidden multiple accept=".syx,.mnlgxdprog,.mnlgxdlib,.mnlgxdpreset,.prog_bin">
+  <button id="libSyx" title="表示中を .syx に" aria-label="表示中を .syx に">⤓.syx</button>
+  <button id="libLib" title="500音そろった保存回を .mnlgxdlib に" aria-label="mnlgxdlib に書き出す">⤓.mnlgxdlib</button>
+  <span id="count"></span>
+ </div>
+</dialog>
+
+<dialog id="morphDlg">
+ <div class="dhead"><h2>◐ A / B モーフ</h2><button class="close" aria-label="閉じる">×</button></div>
+ <div class="ab"><button id="setA" title="今の音を A に">A ←</button><span id="nameA">—</span><button id="setB" title="今の音を B に">B ←</button><span id="nameB">—</span></div>
+ <input type="range" id="mix" min="0" max="100" value="0" disabled aria-label="A と B の混ぜ具合">
+ <div class="mixends"><span>A</span><span id="ratio">0%</span><span>B</span></div>
+ <p class="note">つまみの値は連続的に、スイッチは中央で切り替わります。オクターブや割り当ては A のままです。</p>
+</dialog>
+
+<dialog id="matchDlg" class="wide">
+ <div class="dhead"><h2>〰 音色まね</h2><button class="close" aria-label="閉じる">×</button></div>
+ <p class="note">単音の WAV / MP3 から VCO・フィルター・EG の近い値を探します（目安）。マルチエンジンとエフェクトはオフにします。</p>
+ <div class="dactions"><button id="audioOpen" title="音源を開く" aria-label="音源を開く">📂</button><input type="file" id="audioFile" hidden accept="audio/*,.wav,.mp3"><span id="audioName" class="note"></span></div>
+ <div id="clip" hidden>
+  <canvas id="wave" width="1600" height="220" aria-label="波形（ドラッグで区間を選ぶ）"></canvas>
+  <div class="clipctl"><input type="number" id="from" step="0.01" min="0" aria-label="開始秒">–<input type="number" id="to" step="0.01" min="0" aria-label="終了秒">s
+   <button id="zoom" title="区間を拡大" aria-label="拡大">🔍</button><button id="whole" title="全体" aria-label="全体">⤢</button>
+   <button id="listen" title="原音を聴く" aria-label="原音を聴く">▶</button>
+   <button id="analyze" class="primary" title="推定" aria-label="推定">⚙</button>
+   <button id="preview" title="推定音を聴く" aria-label="推定音を聴く" disabled>▶≈</button>
+   <button id="applyFit" title="もう一度パネルに反映" aria-label="パネルに反映" disabled>⇩</button>
+  </div>
+  <p id="result"></p>
+  <div id="measureBox" hidden>
+   <h3>🎙 実機で補正</h3>
+   <p class="note">本体の音をオーディオインターフェースで録音し、明るさを比べて CUTOFF を合わせます。本体の「編集中の音」に送って1音鳴らします。</p>
+   <div class="dactions"><button id="inputs" title="録音入力を探す" aria-label="録音入力を探す">🔍</button><select id="mic" aria-label="録音入力" style="flex:1;min-width:0"></select><button id="measure" title="録音して補正" aria-label="録音して補正" disabled>🎙</button></div>
+  </div>
+ </div>
+</dialog>
+
+<dialog id="askDlg">
+ <h2 id="askTitle"></h2>
+ <p id="askText" style="white-space:pre-wrap"></p>
+ <div class="dactions"><button id="askNo" autofocus>×</button><button id="askYes" class="primary"></button></div>
+</dialog>
+
+<dialog id="jobDlg">
+ <h2 id="jobTitle"></h2>
+ <p id="jobText"></p>
+ <progress id="progress"></progress>
+ <p id="question"></p>
+ <div class="dactions"><button id="cancel">× 中止</button><button id="confirm" class="danger" hidden></button></div>
+</dialog>
+
+<dialog id="help">
+ <div class="dhead"><h2>？ 使い方</h2><button class="close" aria-label="閉じる">×</button></div>
+ <h3>パネル</h3>
+ <ul>
+  <li>つまみ：上下ドラッグ（Shift か SHIFT 点灯で細かく）・矢印キー・ダブルクリックで読込時へ。スマホは左右になぞる。</li>
+  <li>レバー：上・中・下を押す。OCTAVE と VOICE MODE は上下で1つずつ（LED を押しても可）。</li>
+  <li>EFFECTS：左で MOD / REV / DEL、右で ON / OFF。SELECT で種類（SHIFT 点灯中は MOD の細かい種類）。</li>
+  <li>PROGRAM/VALUE：回すか左右を押して音色送り。画面を押すと一覧。</li>
+  <li>EDIT MODE：名前と細かい設定。WRITE：本体に保存。EXIT：閉じる。</li>
+  <li>鍵盤・ジョイスティック：接続中は本体を鳴らします。</li>
+  <li>オレンジ＝変更、水色＝読込時の位置。下の帯で数値を細かく合わせられます。</li>
+  <li>TEMPO と 16 ボタンはシーケンスの表示だけです。MASTER は本体のみ。</li>
+ </ul>
+ <h3>ボタン</h3>
+ <ul>
+  <li>● 接続　⇣ 本体の今の音を読む　⇡ この音を本体へ送る　⇄ 操作をそのまま送る</li>
+  <li>💾 本体の番号に保存（控え → 確認 → 書き込み → 読み返し）</li>
+  <li>📂 開く（.syx / .mnlgxdprog / .mnlgxdlib）　⤓ 書き出す</li>
+  <li>↶ ↷ 元に戻す・やり直す　Δ 変更一覧</li>
+  <li>▤ ライブラリ（全500音のバックアップ）　◐ A/B モーフ　〰 音色まね</li>
+ </ul>
+ <h3>本体の設定</h3>
+ <ul>
+  <li>PC の Chrome / Edge で開きます。USB のほか、MIDI 端子（MIDI インターフェース経由）でも使えます。</li>
+  <li>GLOBAL の MIDI Rx CC・Tx CC をオンにすると、つまみの連動が双方向になります。</li>
+  <li>SysEx は常に有効です。チャンネルは自動で見つけます。</li>
+ </ul>
+ <h3>安全</h3>
+ <p>⇡ ⇄ が変えるのは本体の「編集中の音」だけです。保存済みの音は 💾 で確認したときだけ書き換え、元の音は必ず ▤ に控えます。Global 設定は書き換えません。シーケンスのデータはそのまま保ちます（編集はできません）。</p>
+ <p class="note">KORG の公式ツールではありません（個人制作）。出典：KORG「minilogue xd MIDI Implementation」Rev 1.01。<a href="https://github.com/horiyuto/horiyuto.github.io/tree/main/minilogue-xd" target="_blank" rel="noopener">ソースと説明</a>・<a href="https://github.com/horiyuto/horiyuto.github.io/tree/main/tools/synth-bridge" target="_blank" rel="noopener">AI 連携と録音（PC 用の実験版）</a></p>
+</dialog>
+
+<script src="xd-core.js"></script>
+<script src="mock-device.js"></script>
+<script src="app.js"></script>
+</html>
