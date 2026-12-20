@@ -91,6 +91,10 @@ const shapes = {
   radio: ['..........##....', '........##......', '......##........', '....##..........', '.##############.', '#wrrrrrrrrrrrrr#', '#r#####r######r#', '#r#BBB#r#wwyw#r#', '#r#BBB#r######r#', '#r#BBB#rroorroo#', '#r#####rroorroo#', '#oooooooooooooo#', '.##############.'],
   sound: ['......##........', '.....#w#....#...', '....#ww#..#..#..', '.###www#...#..#.', '#wwwwww#.#..#.#.', '#wwwwww#..#.#..#', '#wwwwww#..#.#..#', '#bbbbbw#.#..#.#.', '.###bbw#...#..#.', '....#bb#..#..#..', '.....#b#....#...', '......##........'],
   mute: ['......##........', '.....#w#........', '....#ww#........', '.###www#.##...##', '#wwwwww#..##.##.', '#wwwwww#...###..', '#wwwwww#...###..', '#bbbbbw#..##.##.', '.###bbw#.##...##', '....#bb#........', '.....#b#........', '......##........'],
+  cloud: ['......####......', '.....#wwww#.....', '...###wwwww#....', '..#wwwwwwwww##..', '.#wwwwwwwwwwww#.', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwwc#', '#cwwwwwwwwwwwcc#', '.#cccccccccccc#.', '..############..'],
+  chip: ['...#..#..#..#...', '...#..#..#..#...', '.##############.', '.#BBBBBBBBBBBB#.', '##BmmmmmmmmmmB##', '.#BmBBBBBBBBmB#.', '.#BmBccccccBmB#.', '##BmBccccccBmB##', '.#BmBccccccBmB#.', '.#BmBBBBBBBBmB#.', '##BmmmmmmmmmmB##', '.#BBBBBBBBBBBB#.', '.##############.', '...#..#..#..#...', '...#..#..#..#...'],
+  tower: ['.......##.......', '......#yy#......', '..############..', '..#.#.#..#.#.#..', '......#..#......', '.##############.', '.#.#..#..#..#.#.', '.....#.##.#.....', '.....##..##.....', '....#.#..#.#....', '....##.##.##....', '...#..#..#..#...', '...#.#....#.#...', '..#.#......#.#..', '..##........##..'],
+  shield: ['.##############.', '#wwwwwwmmmmmmmm#', '#wwwwwwmmmmmmmm#', '#wwwwwwmmmmmmmm#', '#wwwwwwmmmmmmmm#', '#mmmmmmmwwwwwww#', '#mmmmmmmwwwwwww#', '.#mmmmmmwwwwww#.', '.#mmmmmmwwwwww#.', '..#mmmmmwwwww#..', '...#mmmmwwww#...', '....#mmmwww#....', '.....##mw##.....', '.......##.......'],
 };
 
 const palette = { '#': ink, w: white, b: shade, B: navy, m: mint, G: '#279764', y: gold, o: '#ed8929', r: coral, c: sky, p: '#ff93b9' };
@@ -113,7 +117,7 @@ export function icon(name) {
   return `<img alt="" class="pixel" src="${stamps.get(name)}">`;
 }
 
-function rack(p, x, y, tick, active, tier) {
+function rack(p, x, y, tick, active, tier, cooled) {
   p(x - 1, y + 36, 22, 3, '#6096b2');
   box(p, x, y, 20, 38, '#557599');
   p(x + 1, y + 1, 17, 2, shade);
@@ -128,6 +132,12 @@ function rack(p, x, y, tick, active, tier) {
     p(x + 14, strip + 1, 2, 2, (j + tick + x) % 3 ? (active ? mint : sky) : '#347790');
   }
   p(x + 4, y + 33, 12, 1, '#53759b');
+  if (cooled) {
+    for (const [dx, color] of [[-3, blue], [21, sky]]) {
+      p(x + dx, y + 6, 2, 32, color);
+      p(x + dx, y + 8 + tick % 8 * 3, 2, 2, white);
+    }
+  }
 }
 
 function plant(p, x, y) {
@@ -191,8 +201,10 @@ function office(p, tick) {
 
 export function drawRoom(canvas, state, tick) {
   const p = pen(canvas.getContext('2d'));
-  const [servers, power, cooling] = state.units;
-  const active = state.contracts.length > 0;
+  const servers = Math.max(1, Math.min(3, Math.floor(state.racks / 20) - 1));
+  const power = state.power / 100 - 1;
+  const cooling = (state.air + state.liquid) / 100 - 1;
+  const active = state.contracts.some(c => c.active);
   p(0, 0, 240, 120, sky);
   p(0, 15, 240, 22, '#88e1ff');
   p(0, 37, 240, 83, '#b7f0ff');
@@ -245,7 +257,7 @@ export function drawRoom(canvas, state, tick) {
   for (let i = 0; i < Math.min(8, cooling + 1); i++) p(18 + 2 * i, 78, 1, 1, blue);
   for (let i = 0; i < 4; i++) {
     const x = 61 + i * 22;
-    if (i <= servers) rack(p, x, 44, tick, active, servers - i);
+    if (i <= servers) rack(p, x, 44, tick, active, state.tier, state.liquid > 0 && i === servers);
     else if (i === 2) plant(p, x + 4, 81);
     else {
       box(p, x + 1, 68, 18, 13, '#e39b55');
@@ -255,10 +267,11 @@ export function drawRoom(canvas, state, tick) {
     }
   }
   office(p, tick);
-  for (let i = 1; i < state.xp.length; i++) {
-    const walk = Math.abs((tick + i * 13) % 48 - 24);
-    person(p, 29 + (i - 1) * 45 + walk, 97 + i % 2 * 5, i, (tick + i) % 27 === 1, tick % 2);
-  }
+  const walkers = [1, 2, 3].filter(id => state.staff.some(s => s.role === ['', 'engineer', 'monitor', 'sales'][id]));
+  walkers.forEach((id, k) => {
+    const walk = Math.abs((tick + id * 13) % 48 - 24);
+    person(p, 29 + k * 45 + walk, 97 + id % 2 * 5, id, (tick + id) % 27 === 1, tick % 2);
+  });
   person(p, 181, 93, 0, tick % 23 === 3, 0);
   box(p, 159, 92, 40, 6, '#e59454');
   p(160, 93, 38, 2, '#ffe597');

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#99e1ff">
   <title>そらいろサーバー｜データセンター経営シム</title>
-  <meta name="description" content="雲の上のデータセンターを経営しよう！ 仕事を選び、設備を増やし、スタッフを育てて、12月末の資金2,000万円をめざすドット絵ゲーム。">
+  <meta name="description" content="雲の上のデータセンターを経営しよう！ 案件を受注し、電源・冷却・人材を整えて、年度末の黒字をめざすドット絵ゲーム。公開データにもとづく用語解説と出典つき。">
   <meta property="og:image" content="https://horiyuto.github.io/games/assets/datacenter.webp">
   <link rel="icon" href="cloud.svg">
   <link rel="stylesheet" href="game.css">
@@ -24,19 +24,19 @@
         <div class="scene">
           <canvas id="room" width="240" height="120" aria-label="雲の上のサーバー室"></canvas>
           <div class="hud">
-            <div class="date"><b id="month"></b>月<span>/ 12</span></div>
-            <div class="cash"><span id="coin"></span><b id="cash"></b>万円</div>
+            <div class="date"><b id="month"></b>月<span id="turn"></span></div>
+            <div class="cash"><span id="coin"></span><span id="cash"></span></div>
           </div>
           <div id="effect" aria-hidden="true"></div>
         </div>
         <div class="gauges" id="gauges" aria-label="使用量と上限"></div>
-        <div class="target" id="target"></div>
+        <div class="target" id="target" aria-label="目標と施設の状態"></div>
       </section>
       <section class="console panel" aria-label="経営メニュー">
         <nav id="tabs" aria-label="操作"></nav>
         <div class="desk" id="desk"></div>
         <div class="actions">
-          <div class="estimate"><span>今月の収支予想</span><div id="net"></div></div>
+          <div class="estimate"><span>今月の営業利益（予想）</span><div id="net"></div></div>
           <button class="primary" id="settle"></button>
         </div>
       </section>
@@ -46,6 +46,7 @@
     <footer><a href="/games/">◀ ゲーム一覧</a><span id="save"></span></footer>
   </div>
   <dialog id="modal" aria-labelledby="heading"></dialog>
+  <dialog id="term" aria-labelledby="term-heading"></dialog>
   <div class="sr" id="announce" role="status"></div>
 </body>
 </html>
