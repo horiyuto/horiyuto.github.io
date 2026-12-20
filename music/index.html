@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090e25">
+  <title>レコード棚｜horiyuto/work</title>
+  <meta name="description" content="horiyutoのゲームのBGMを集めたレコード棚。その場で聴けて、気になった曲のゲームでそのまま遊べます。">
+  <meta property="og:title" content="レコード棚｜horiyuto/work">
+  <meta property="og:description" content="ゲームのBGMを集めたレコード棚。その場で聴けて、曲のゲームでそのまま遊べます。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://horiyuto.github.io/music/">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWklEQVR42mNkwAP+3w77D2Mzqq5ixKaGiYFCQDsDkJ2PjU81FzDiMnngw0DT7i1WNoYBuOKXKP+rrmJkgjFINQimnpFQ9OHTPAhTIrFpAlkdCzH+JNoCclwAAMoiKSRR440NAAAAAElFTkSuQmCC">
+  <link rel="stylesheet" href="music.css">
+  <script type="module" src="player.js"></script>
+</head>
+<body>
+  <header>
+    <a class="home" href="/">
+      <svg viewBox="0 0 17 17" aria-hidden="true">
+        <path fill="#f38a4f" d="M7 2h3v3h2v1h4v4h-2v2h-2v4H9v-2H7v2H4v-4H2v-2H0V6h5V5h2z"/>
+        <path fill="#ffda72" d="M7 1h3v2h1v2h5v3h-2v2h-2v4h-2v-1H7v1H4v-4H2V8H0V6h5V5h1V3h1z"/>
+        <path fill="#fff8bd" d="M7 1h3v2H8v2H7v2H1V6h4V5h1V3h1z"/>
+        <path fill="#542c4a" d="M6 7h1v3H6zm4 0h1v3h-1z"/>
+      </svg>
+      <span>horiyuto<span class="slash">/</span>work</span>
+    </a>
+  </header>
+  <main>
+    <h1>
+      <svg viewBox="0 0 14 14" aria-hidden="true">
+        <path fill="#2b2346" d="M4 0h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H4v-1H2v-1H1v-2H0V4h1V2h1V1h2z"/>
+        <path fill="#4a4374" d="M4 2h6v1h1v1h1v6h-1v1h-1v1H4v-1H3v-1H2V4h1V3h1z"/>
+        <path fill="#ff5c7a" d="M5 5h4v4H5z"/>
+        <path fill="#ffd166" d="M6 6h2v2H6z"/>
+        <path fill="#fff3d6" d="M3 3h1v1H3zm1-1h2v1H4z"/>
+      </svg>
+      レコード棚 <small id="count"></small>
+    </h1>
+    <div id="shelf"></div>
+    <noscript><p class="note">曲を聴くにはJavaScriptを有効にしてください。<a href="/games/">ゲーム一覧</a>からゲームを遊べます。</p></noscript>
+  </main>
+  <section class="player" aria-label="再生中の曲" hidden>
+    <div class="bar">
+      <button class="toggle" type="button" aria-label="再生"></button>
+      <p class="now"><strong></strong><span></span></p>
+      <span class="time" aria-hidden="true">0:00 / 0:00</span>
+      <input class="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="再生位置">
+      <p role="status"></p>
+    </div>
+  </section>
+</body>
+</html>

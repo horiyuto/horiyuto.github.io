@@ -145,7 +145,7 @@ main {
     radial-gradient(circle at 74% 22%, #fff4ac9e, transparent 9%),
     radial-gradient(circle at 28% 66%, #ffa42d8a, transparent 13%),
     radial-gradient(circle at 77% 70%, #ffae4080, transparent 12%),
-    radial-gradient(circle at 62% 45%, #ff972673, transparent 10%),
+    radial-gradient(circle at 66.6% 42.6%, #ff972673, transparent 8%),
     radial-gradient(circle at 24% 46%, #ff739552, transparent 9%),
     radial-gradient(ellipse 23% 8% at 56% 28%, #ffb34352, transparent);
   mix-blend-mode: screen;
@@ -179,10 +179,11 @@ nav a {
 nav svg { color: var(--accent); width: 1.6em }
 small { color: #b0c2e6; font-size: .77em; font-weight: 500 }
 #games { --accent: #ff91a2; --left: 26%; --top: 34%; --area: polygon(16% 39%, 21% 33%, 36% 36%, 36% 55%, 31% 63%, 15% 60%) }
-#music { --accent: #ffda72; --left: 54%; --top: 29%; --area: polygon(45% 39%, 53% 29%, 60% 29%, 60% 50%, 55% 55%, 45% 53%) }
+#music { --accent: #ffda72; --left: 52%; --top: 29%; --area: polygon(45% 39%, 53% 29%, 58% 29%, 58% 50%, 55% 55%, 45% 53%) }
+#records { --accent: #ffad6b; --left: 63.5%; --top: 39.5%; --area: polygon(58.6% 44%, 61.8% 40.2%, 67.5% 41.5%, 67.8% 45%, 71.5% 49%, 71.5% 55%, 66% 57.3%, 58.6% 54%) }
 #synth { --accent: #80e4f7; --left: 55%; --top: 56%; --area: polygon(47% 59%, 55% 53%, 66% 57%, 59% 71.5%, 49% 69%) }
 #xd { --accent: #9ff0c4; --left: 69%; --top: 60%; --area: polygon(66% 57%, 77% 61%, 77% 68%, 69% 74%, 59% 71.5%) }
-#learning { --accent: #cda1ff; --left: 80%; --top: 37%; --area: polygon(67% 44%, 85% 36%, 90% 46%, 82% 51%, 84% 61%, 72% 58%) }
+#learning { --accent: #cda1ff; --left: 80%; --top: 37%; --area: polygon(68.5% 43%, 85% 36%, 90% 46%, 82% 51%, 84% 61%, 74% 58%, 72.5% 48%) }
 
 .spot { pointer-events: none }
 .spot::before {
@@ -216,6 +217,7 @@ small { color: #b0c2e6; font-size: .77em; font-weight: 500 }
 
 nav a:is(:focus-visible, :hover, :active, :target) { color: var(--accent) }
 nav a:is(:focus-visible, :hover, :active) .spot::after { opacity: 1 }
+nav:has(a:hover) a:not(:hover) .spot::after { opacity: 0 }
 
 @media (prefers-reduced-motion: no-preference) {
   .heart { animation: love 5s ease-in-out infinite }
@@ -240,11 +242,11 @@ nav a:is(:focus-visible, :hover, :active) .spot::after { opacity: 1 }
   .spot::after { transition: none }
 }
 
-@media (max-width: 68rem) {
-  :root { --header: 4.6rem; --menu: 11rem; --scene: min(94vw, 58rem, max(20rem, 100svh - var(--header) - var(--menu))) }
+@media (max-width: 78rem) {
+  :root { --header: 4.6rem; --menu: 10rem; --scene: min(94vw, 58rem, max(20rem, 100svh - var(--header) - var(--menu))) }
   nav {
     display: grid;
-    grid-template-columns: auto auto;
+    grid-template-columns: repeat(3, auto);
     gap: 0 2rem;
     align-content: center;
   }
@@ -252,8 +254,13 @@ nav a:is(:focus-visible, :hover, :active) .spot::after { opacity: 1 }
   .meteor { left: 7% }
 }
 
+@media (max-width: 46rem) {
+  :root { --menu: 12.5rem }
+  nav { grid-template-columns: auto auto }
+}
+
 @media (max-width: 34rem) {
-  :root { --header: 4.3rem; --menu: 17.5rem; --scene: 100vw }
+  :root { --header: 4.3rem; --menu: 20.5rem; --scene: 100vw }
   .github { font-size: .875rem }
   nav {
     grid-template-columns: 1fr;
@@ -277,10 +284,10 @@ nav a:is(:focus-visible, :hover, :active) .spot::after { opacity: 1 }
   .sky::after { top: 28% }
 }
 
-@media (max-width: 34rem) and (max-height: 47rem) {
-  :root { --header: 3.5rem; --menu: 16rem; --scene: min(100vw, max(17rem, 100svh - var(--header) - var(--menu))) }
+@media (max-width: 34rem) and (max-height: 52rem) {
+  :root { --header: 3.5rem; --menu: 17.75rem; --scene: min(100vw, max(14rem, 100svh - var(--header) - var(--menu))) }
   nav { padding-block: 0 .75rem }
-  nav a { font-size: .875rem }
+  nav a { font-size: .875rem; min-height: 44px }
 }
 
 @media (min-width: 35rem) and (max-height: 32rem) {
@@ -294,6 +301,6 @@ nav a:is(:focus-visible, :hover, :active) .spot::after { opacity: 1 }
   }
   .island, .spot { inset: 0 auto 0 0; margin: auto }
   nav { grid-template-columns: auto; display: grid; gap: 0; padding: 0 1rem }
-  nav a { font-size: .875rem }
+  nav a { font-size: .875rem; min-height: 44px }
   .moon { top: 15%; right: 5%; width: 2rem }
 }
