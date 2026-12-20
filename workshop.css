@@ -159,11 +159,11 @@ main {
   filter: drop-shadow(0 0 6px #ff6383);
 }
 
-.meat {
+.island .meat {
   position: absolute;
-  width: 7.2%;
-  left: 40.4%;
-  top: 65.1%;
+  width: 10.64%;
+  left: 42.82%;
+  top: 62.5%;
 }
 
 nav {
@@ -191,7 +191,7 @@ small { color: #b0c2e6; font-size: .77em; font-weight: 500 }
 #synth { --accent: #80e4f7; --left: 55%; --top: 56%; --area: polygon(47% 59%, 55% 53%, 66% 57%, 59% 71.5%, 49% 69%) }
 #xd { --accent: #9ff0c4; --left: 69%; --top: 60%; --area: polygon(66% 57%, 77% 61%, 77% 68%, 69% 74%, 59% 71.5%) }
 #learning { --accent: #cda1ff; --left: 80%; --top: 37%; --area: polygon(68.5% 43%, 85% 36%, 90% 46%, 82% 51%, 84% 61%, 74% 58%, 72.5% 48%) }
-#meat { --accent: #ff8f73; --left: 43.8%; --top: 64.8%; --area: polygon(41% 65%, 46.5% 64.5%, 47.6% 66.5%, 47% 70%, 42% 71.5%, 39.8% 70.5%) }
+#meat { --accent: #ff8f73; --left: 46.6%; --top: 63.8%; --area: polygon(43% 65.1%, 44.9% 63.7%, 46% 63.6%, 47.5% 64%, 51.6% 66.4%, 51.7% 68.8%, 50.8% 69.3%, 44.7% 68.1%, 43.3% 66.8%) }
 
 .spot { pointer-events: none }
 .spot::before {
