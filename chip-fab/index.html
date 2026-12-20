@@ -5,22 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ナノ町工場 ― 半導体工場の経営シミュレーション</title>
   <meta name="description" content="小さな半導体工場の社長になって、人を育て、チップを開発し、受注と設備投資で 350nm から 3nm をめざすドット絵の経営シミュレーション。実際の業界データにもとづく「業界ノート」つき。">
-  <meta name="theme-color" content="#1b1a33">
+  <meta name="theme-color" content="#8bdaff">
   <meta property="og:title" content="ナノ町工場">
   <meta property="og:description" content="人を育て、チップを作り、工場に投資する。半導体工場の経営シミュレーション。">
   <meta property="og:type" content="website">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='3' y='3' width='10' height='10' fill='%232a2238'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%233d3966'/%3E%3Crect x='5' y='5' width='3' height='3' fill='%237de3a5'/%3E%3Cpath d='M5 1h1v2H5zM8 1h1v2H8zM11 1h1v2h-1zM5 13h1v2H5zM8 13h1v2H8zM11 13h1v2h-1zM1 5h2v1H1zM1 8h2v1H1zM1 11h2v1H1zM13 5h2v1h-2zM13 8h2v1h-2zM13 11h2v1h-2z' fill='%23c8cfe0'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <div class="app" id="app">
     <section class="title-screen" id="title">
-      <canvas id="titleArt" width="160" height="100" aria-hidden="true"></canvas>
-      <h1>ナノ町工場</h1>
+      <div class="logo-row"><img class="logo" src="logo.svg" alt="" width="64" height="64"><h1 class="wordmark">ナノ町工場</h1></div>
       <div class="kana">なのまちこうば ― 半導体工場の経営シミュレーション</div>
-      <p>地方の小さな半導体工場をひきついだ社長になって、<br>人を育て、チップを作り、工場に投資しよう。<br>めざすは 350nm から最先端の 3nm。</p>
-      <button class="btn" id="continueBtn" hidden>つづきから<small id="continueInfo"></small></button>
-      <button class="btn blue" id="newBtn">はじめから</button>
+      <div class="frame"><canvas id="titleArt" width="240" height="160" aria-hidden="true"></canvas></div>
+      <div class="panel intro">
+        <p>地方の小さな半導体工場をひきついだ社長になって、<br>人を育て、チップを作り、工場に投資しよう。<br>めざすは 350nm から最先端の 3nm。</p>
+        <button class="btn" id="continueBtn" hidden>つづきから<small id="continueInfo"></small></button>
+        <button class="btn blue" id="newBtn">はじめから</button>
+      </div>
       <details class="howto" id="howto">
         <summary><b>あそびかた</b></summary>
         <ol>
@@ -39,38 +41,39 @@
 
     <div id="game" hidden>
       <header class="top">
-        <div class="row">
-          <div class="brand">ナノ町工場<small id="rankName">地方の町工場</small></div>
-          <div class="date" id="date">1年目 4月1日</div>
-          <button class="iconbtn" id="menuBtn" aria-label="メニュー">≡</button>
-        </div>
-        <div class="row" style="margin-top:6px">
-          <div class="speeds" role="group" aria-label="時間の速さ">
-            <button class="iconbtn" data-speed="0" aria-label="一時停止">⏸</button>
-            <button class="iconbtn" data-speed="1" aria-label="ふつう">▶</button>
-            <button class="iconbtn" data-speed="2" aria-label="はやい">▶▶</button>
-            <button class="iconbtn" data-speed="3" aria-label="とてもはやい">▶▶▶</button>
-          </div>
-          <span class="grow"></span>
-          <button class="iconbtn" id="sndBtn" aria-pressed="true" aria-label="効果音">🔊</button>
-          <button class="iconbtn" id="bgmBtn" aria-pressed="true" aria-label="BGM">♪</button>
-        </div>
-        <div class="stats">
-          <button class="stat" id="stCash" aria-label="資金（経営を開く）"><span>資金</span><b>-</b></button>
-          <button class="stat" id="stRep" aria-label="評判"><span>評判</span><b>-</b></button>
-          <button class="stat" id="stUtil" aria-label="稼働率（投資を開く）"><span>稼働率</span><b>-</b><div class="bar"><i></i></div></button>
-        </div>
+        <div class="brand"><img class="logo" src="logo.svg" alt="" width="40" height="40"><span class="wordmark">ナノ町工場</span></div>
+        <button class="iconbtn" id="sndBtn" aria-pressed="true" aria-label="効果音"><img alt="" data-icon="sound"></button>
+        <button class="iconbtn" id="bgmBtn" aria-pressed="true" aria-label="BGM"><img alt="" data-icon="music"></button>
+        <button class="iconbtn" id="menuBtn" aria-label="メニュー"><img alt="" data-icon="menu"></button>
       </header>
       <main>
-        <div class="stage" id="stage">
-          <canvas id="scene" width="160" height="100" aria-label="工場のようす"></canvas>
-          <div class="floaters" id="floaters"></div>
-          <div class="bldg" id="bldg"></div>
-          <div class="paused-badge" id="paused" hidden>一時停止中</div>
-        </div>
+        <section class="station">
+          <div class="stage" id="stage">
+            <canvas id="scene" width="240" height="160" aria-label="工場のようす"></canvas>
+            <div class="floaters" id="floaters"></div>
+            <div class="hud">
+              <div class="date" id="date">1年目 4月1日</div>
+              <button class="cash" id="stCash" aria-label="資金（経営を開く）"><img alt="" data-icon="coin"><b>-</b></button>
+            </div>
+            <div class="bldg" id="bldg"></div>
+            <div class="paused-badge" id="paused" hidden>一時停止中</div>
+          </div>
+          <div class="gauges">
+            <button class="stat" id="stRep" aria-label="評判"><span class="lab"><img alt="" data-icon="star">評判</span><b>-</b><small id="rankName">地方の町工場</small></button>
+            <button class="stat" id="stUtil" aria-label="稼働率（投資を開く）"><span class="lab"><img alt="" data-icon="gear">稼働率</span><b>-</b><div class="bar"><i></i></div></button>
+          </div>
+          <div class="strip speeds" role="group" aria-label="時間の速さ">
+            <button data-speed="0" aria-label="一時停止"><img alt="" data-icon="pause"></button>
+            <button data-speed="1" aria-label="ふつう"><img alt="" data-icon="play"></button>
+            <button data-speed="2" aria-label="はやい"><img alt="" data-icon="fast"></button>
+            <button data-speed="3" aria-label="とてもはやい"><img alt="" data-icon="faster"></button>
+          </div>
+        </section>
         <section class="dash" id="dash"></section>
-        <h2 class="loghead">できごと</h2>
-        <ul class="log" id="log"></ul>
+        <section class="logpanel">
+          <h2 class="loghead">できごと</h2>
+          <ul class="log" id="log"></ul>
+        </section>
       </main>
       <nav class="tabs" id="tabs" aria-label="メニュー">
         <button data-tab="staff" aria-expanded="false"><img alt="" data-icon="person">社員</button>
@@ -84,11 +87,11 @@
   <div id="layer"></div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="engine.js"></script>
-  <script src="notes.js"></script>
-  <script src="sprites.js"></script>
-  <script src="audio.js"></script>
-  <script src="scene.js"></script>
-  <script src="game.js"></script>
+  <script src="engine.js?v=3"></script>
+  <script src="notes.js?v=3"></script>
+  <script src="sprites.js?v=3"></script>
+  <script src="audio.js?v=3"></script>
+  <script src="scene.js?v=3"></script>
+  <script src="game.js?v=3"></script>
 </body>
 </html>

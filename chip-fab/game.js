@@ -248,6 +248,7 @@
       case 'levelUp':
         log(`${ev.staff.name}が Lv${ev.staff.lv} に上がった（能力 +${ev.gain}）`, 'good');
         floater('Lv UP!', 'office', 'up');
+        if (scene) scene.emote(ev.staff.id, 'star');
         sfx('levelUp');
         break;
       case 'back': {
@@ -258,6 +259,7 @@
       }
       case 'tired':
         log(`${ev.staff.name}がへとへと…。力が半分に。「社員」で休ませよう`, 'bad');
+        if (scene) scene.emote(ev.staff.id, 'sweat');
         break;
       case 'lineReady':
         log(`${E.NODES[ev.line.node].name} のラインが動き出した`, 'good');
@@ -920,17 +922,17 @@
     const zero = H * 0.62;
     const scale = (H * 0.55) / max;
     const bw = W / 24;
-    g.strokeStyle = '#2a2238';
+    g.strokeStyle = '#183556';
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(0, zero);
     g.lineTo(W, zero);
     g.stroke();
     hs.forEach((x, i) => {
-      g.fillStyle = '#a9bff5';
+      g.fillStyle = '#70d5fc';
       g.fillRect(i * bw + 2, zero - x.sales * scale, bw - 4, x.sales * scale);
     });
-    g.strokeStyle = '#2f9e6a';
+    g.strokeStyle = '#18a46f';
     g.lineWidth = 3;
     g.beginPath();
     hs.forEach((x, i) => {
@@ -940,7 +942,7 @@
       else g.moveTo(px, py);
     });
     g.stroke();
-    g.fillStyle = '#6d6580';
+    g.fillStyle = '#5a7491';
     g.font = '20px sans-serif';
     g.fillText(`最大 ${money(max)}`, 6, 22);
   }
@@ -1168,12 +1170,15 @@
     const saved = loadGame();
     const cont = $('continueBtn');
     cont.hidden = !saved;
+    $('newBtn').className = saved ? 'btn sub' : 'btn';
     if (saved) $('continueInfo').textContent = `${dateText(saved.day, false)}・資金 ${money(saved.cash)}・${saved.unlocked.map((n) => E.NODES[n].name).pop()}`;
     // a little demo fab on the title screen
     const demo = E.newGame(7);
     demo.facilities.amhs = 1;
     demo.wip = Array.from({ length: 8 }, () => ({ node: 0, wafers: 25 }));
     demo.lines.push({ id: 90, node: 0, ready: 0 }, { id: 91, node: 0, ready: 0 });
+    demo.project = { phase: 'design' };
+    demo.history = [2, 3, 2.5, 4, 5, 6].map((sales) => ({ sales }));
     const art = window.FabScene.create($('titleArt'), E, S);
     const loop = (now) => {
       art.draw(demo, now / 1000);
@@ -1209,7 +1214,7 @@
 
   function syncSoundButtons() {
     $('sndBtn').setAttribute('aria-pressed', String(settings.sound));
-    $('sndBtn').textContent = settings.sound ? '🔊' : '🔇';
+    $('sndBtn').querySelector('img').src = S.icon(settings.sound ? 'sound' : 'mute', 2);
     $('bgmBtn').setAttribute('aria-pressed', String(settings.music));
   }
 

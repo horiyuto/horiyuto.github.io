@@ -1,11 +1,12 @@
-// Sound for ナノ町工場: effects synthesised with Web Audio, and a looping BGM (bgm.mp3).
+// Sound for ナノ町工場: effects synthesised with Web Audio, and a looping BGM (bgm-nonbiri.mp3).
 (function (root) {
   'use strict';
 
-  // 「クリーンルームの朝」, made by tools/make_bgm.py: 116 BPM, a 2-bar intro, then a 32-bar loop.
+  // 「ひだまりの作業台」, a calm piece for felt piano and soft wood made by tools/make_bgm.py:
+  // 72 BPM, a 2-bar intro, then a 32-bar loop.
   // The file holds the loop's first 2 bars again after loopEnd, so jumping back is seamless.
-  const BAR = 240 / 116;
-  const BGM = { url: 'bgm.mp3', loopStart: 2 * BAR, loopEnd: 34 * BAR };
+  const BAR = 240 / 72;
+  const BGM = { url: 'bgm-nonbiri.mp3', loopStart: 2 * BAR, loopEnd: 34 * BAR };
   const DUCK = { fanfare: 0.35, levelUp: 0.5, month: 0.5, rank: 0.35, bad: 0.5 };
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
