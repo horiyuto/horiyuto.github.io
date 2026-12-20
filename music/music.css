@@ -73,9 +73,10 @@ h2 {
 section + section { margin-top: 3.5rem }
 
 .records {
+  --gap: 1.75rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-  gap: 2.75rem 1.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.75rem var(--gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -93,8 +94,7 @@ section + section { margin-top: 3.5rem }
 .slot::after {
   content: "";
   position: absolute;
-  left: -.875rem;
-  right: -.875rem;
+  inset-inline: calc(var(--gap) / -2);
   bottom: 0;
   height: .75rem;
   background: linear-gradient(#d58b4b 0 30%, var(--wood) 30% 78%, #6d2e2a 78%);
@@ -290,15 +290,28 @@ h3 span { display: block; color: #b0c2e6; font-size: .78em; font-weight: 500 }
   .jacket, .disc { transition: none }
 }
 
-@media (min-width: 60rem) {
-  .records { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+@media (max-width: 52rem) {
+  main { padding-inline: 3.5vw }
+  .records { --gap: 2.5vw; row-gap: 1.25rem }
+  .record {
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+    text-shadow: 0 0 2px #090e25, 0 0 4px #090e25;
+  }
+  .slot { padding-bottom: .5rem; margin-bottom: .6rem }
+  .slot::after { height: .5rem }
+  h3 { font-size: clamp(.8125rem, 3.5vw, .9375rem); text-wrap: balance }
+  h3 span, .meta { font-size: clamp(.6875rem, 3vw, .8125rem) }
+  .meta { flex: 1; flex-direction: column; gap: .125rem }
+  .play { gap: .2em; font-size: clamp(.6875rem, 2.85vw, .8125rem); letter-spacing: -.04em }
+  .play::after { flex-shrink: 0 }
 }
 
 @media (max-width: 34rem) {
   header { height: 4.3rem }
   h1 { margin-bottom: 1.75rem }
-  .records { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 1.25rem }
-  .slot::after { left: -.625rem; right: -.625rem }
   .bar {
     grid-template-columns: auto minmax(0, 1fr) auto;
     padding-block: .6rem .5rem;
