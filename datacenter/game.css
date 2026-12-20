@@ -160,17 +160,13 @@ button.row::after { content: ""; width: 8px; height: 8px; border: solid #507694;
 .tag { padding: 0 6px; border-radius: 6px; background: #e1f0fa; color: var(--ink); font-size: 11px; line-height: 1.7 }
 .tag.cool { background: #cdf3ff }
 .status { margin-left: auto }
-.term {
-  display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-  color: #1665a8; font-weight: 900; text-decoration: underline dotted 2px; text-underline-offset: 3px; text-align: left;
-}
-.term:active:not(:disabled) { transform: none; box-shadow: none }
-.cite { display: block; font-size: 11px; line-height: 1.6; color: var(--muted) }
+.cite { display: block; margin-top: 3px; font-size: 11px; line-height: 1.6; color: var(--muted) }
 .cite a { color: #1665a8 }
 .calc { display: block; margin: -2px 0 4px; font-size: 12px; line-height: 1.55; color: var(--muted) }
+.sheet p.calc { margin: 0; font-size: 12px }
 .news { display: grid; gap: 4px; margin-bottom: 10px; padding: 8px 10px; background: #fff4c6; border-radius: 9px; font-size: 13px }
-.news span, .promo, .memo b, .alert b { display: flex; align-items: center; gap: 5px }
-.news .pixel, .tip .pixel, .promo .pixel, .memo .pixel, .alert .pixel { width: 18px; height: 18px }
+.news span, .promo, .alert b { display: flex; align-items: center; gap: 5px }
+.news .pixel, .tip .pixel, .promo .pixel, .alert .pixel { width: 18px; height: 18px }
 .tip { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.6 }
 .tip .pixel { margin-right: 4px; vertical-align: -4px }
 .coverage { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; font-size: 13px }
@@ -188,9 +184,10 @@ h3 { margin: 14px 0 6px; font-size: 14px }
 .needs li { margin-top: 4px }
 .needs small { display: block }
 .hint.ok { display: flex; align-items: center; gap: 6px; border-color: #8fd6b8; background: #effcf5 }
-.memo, .alert { padding: 11px 12px; border-radius: 10px; background: #eef9ff; border: 2px solid #b5dff5; display: grid; gap: 6px }
+.alert { padding: 11px 12px; border-radius: 10px; background: #eef9ff; border: 2px solid #b5dff5; display: grid; gap: 6px }
 .alert.down { background: #ffe9e3; border-color: #f0a08f }
 .alert.safe { background: #effcf5; border-color: #8fd6b8 }
+.alert.warn { background: #fff4c6; border-color: #f3d388 }
 .stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px }
 .stars span { display: flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 999px; background: #eef3f6; font-size: 13px; color: var(--muted) }
 .stars span.on { background: #fff4c6; color: #974413 }
@@ -200,7 +197,11 @@ details { border: 2px solid var(--line); border-radius: 10px; padding: 0 12px; b
 summary { cursor: pointer; padding: 10px 0; font-weight: 900; min-height: 44px; box-sizing: border-box }
 details[open] { padding-bottom: 10px }
 details p + p { margin-top: 8px }
-.terms { display: flex; flex-wrap: wrap; gap: 6px 14px; line-height: 2 }
+.howto { display: grid; gap: 8px }
+#note { gap: 6px; background: #fff4c6; box-shadow: 0 3px #d8b75a }
+.notes { margin: 0; display: grid; gap: 10px; font-size: 13px; line-height: 1.65 }
+.notes dt { font-weight: 900 }
+.notes dd { margin: 2px 0 0; display: grid; gap: 3px; font-weight: 700; color: #2f4a66 }
 .gaps, .sources { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13px; line-height: 1.6; font-weight: 700 }
 .sources a { color: #1665a8; word-break: break-word }
 .amount { display: inline-flex; gap: 3px; color: var(--ink) }
@@ -229,7 +230,7 @@ dialog {
 }
 dialog::backdrop { background: #0e2745a6 }
 body:has(dialog[open]) { overflow: hidden }
-#heading {
+#heading, #term-heading {
   padding: 12px 15px; border-bottom: 2px solid var(--ink); font-size: 20px;
   text-align: center; background: #c9efff;
 }
